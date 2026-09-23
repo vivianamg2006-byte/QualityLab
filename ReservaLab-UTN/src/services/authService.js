@@ -20,6 +20,7 @@ export async function iniciarSesion(usuario, password) {
 
     return {
       exito: false,
+      esRechazoBackend: true,
       mensaje:
         datos.mensaje || 'No se pudo iniciar sesión. Inténtelo de nuevo.',
     }

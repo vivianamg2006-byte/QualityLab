@@ -7,6 +7,7 @@ function Login({ onLogin }) {
   const [mostrarContrasena, setMostrarContrasena] = useState(false)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
+  const [intentosFallidos, setIntentosFallidos] = useState(0)
 
   async function manejarEnvio(e) {
     e.preventDefault()
@@ -31,9 +32,13 @@ function Login({ onLogin }) {
     try {
       const resultado = await iniciarSesion(usuarioLimpio, contrasena)
       if (resultado.exito) {
+        setIntentosFallidos(0)
         onLogin(resultado.usuario)
       } else {
         setError(resultado.mensaje)
+        if (resultado.esRechazoBackend) {
+          setIntentosFallidos((n) => n + 1)
+        }
       }
     } finally {
       setCargando(false)
@@ -101,6 +106,13 @@ function Login({ onLogin }) {
           {error && (
             <p role="alert" className="login-error">
               {error}
+            </p>
+          )}
+
+          {intentosFallidos >= 3 && (
+            <p role="alert" className="login-warning">
+              Ha realizado 3 intentos fallidos consecutivos. Por seguridad,
+              verifique sus credenciales antes de intentarlo nuevamente.
             </p>
           )}
 

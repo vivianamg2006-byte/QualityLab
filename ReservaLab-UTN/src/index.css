@@ -10,6 +10,9 @@
   --color-danger: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
   --color-focus: #2563eb;
   --shadow-card: 0 10px 30px rgba(30, 58, 138, 0.12);
   --shadow-button: 0 6px 16px rgba(29, 78, 216, 0.3);
