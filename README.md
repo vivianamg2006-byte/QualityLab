@@ -78,6 +78,15 @@ Pruebas pensadas para HU1:
 - Cierre de sesión (limpia la sesión y regresa al login).
 - Comportamiento cuando el backend no está disponible (mensaje amigable de conexión).
 
+## Limitaciones conocidas
+
+- Las contraseñas se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementación completa: se planea agregar hashing con bcrypt en un próximo sprint).
+- No hay persistencia real de datos; la información se reinicia al detener el servidor backend.
+
+## Gestión del proyecto
+
+Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
+
 ## Credenciales de prueba
 
 Definidas en `backend/src/data/usuariosData.js`:
