@@ -77,6 +77,7 @@ Pruebas pensadas para HU1:
 - Permanencia de sesión al recargar la página.
 - Cierre de sesión (limpia la sesión y regresa al login).
 - Comportamiento cuando el backend no está disponible (mensaje amigable de conexión).
+- Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario.
 
 ## Limitaciones conocidas
 
