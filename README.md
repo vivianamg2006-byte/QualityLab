@@ -4,19 +4,21 @@ Sistema Web de Reservas de Laboratorios para la **Universidad Técnica Nacional 
 
 Actualmente se implementó la **HU1: Inicio de sesión**, que permite a los usuarios autenticarse con su usuario y contraseña para acceder a la aplicación según su rol (Administrador o Usuario). Las funcionalidades de reservas, laboratorios y administración se desarrollarán en próximos sprints.
 
-## Definición de hecho
+## HU1 — Inicio de sesión
 
-La HU1 se considera terminada cuando se cumple lo siguiente:
+### Definición de hecho
 
-- El frontend y el backend están integrados y se comunican correctamente mediante HTTP.
-- El inicio de sesión es funcional: envía las credenciales al backend y procesa su respuesta.
-- Las credenciales válidas permiten el acceso a la aplicación.
-- Las credenciales inválidas son rechazadas y se muestra un mensaje apropiado.
-- Se distingue entre los roles **Administrador** y **Usuario**.
-- El usuario autenticado permanece identificado durante toda la sesión (persistencia de sesión).
-- El usuario puede cerrar sesión.
-- La aplicación ejecuta sin errores importantes (linter y build sin fallos).
-- El código está subido al repositorio.
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend y el backend están integrados y se comunican correctamente mediante HTTP. |
+| Autenticación | El inicio de sesión es funcional: envía las credenciales al backend y procesa su respuesta. |
+| Credenciales válidas | Las credenciales válidas permiten el acceso a la aplicación. |
+| Credenciales inválidas | Las credenciales inválidas son rechazadas y se muestra un mensaje apropiado. |
+| Roles | El sistema distingue entre los roles **Administrador** y **Usuario**. |
+| Identificación | El usuario autenticado permanece identificado durante toda la sesión (persistencia de sesión). |
+| Calidad del código | La aplicación ejecuta sin errores importantes. |
+| Repositorio | El código está subido al repositorio. |
+
 
 ## Notas de la solución
 
@@ -66,17 +68,18 @@ El login envía al backend:
 ```
 
 ## Pruebas
+## Pruebas de HU1
 
-Pruebas pensadas para HU1:
-
-- Login con credenciales válidas (permite el acceso).
-- Login con credenciales inválidas (rechaza el acceso y muestra mensaje).
-- Envío del formulario con campos vacíos (valida que no se envíen).
-- Acceso como **Administrador** (vista de panel de administración).
-- Acceso como **Usuario** (vista de panel de usuario).
-- Permanencia de sesión al recargar la página.
-- Cierre de sesión (limpia la sesión y regresa al login).
-- Comportamiento cuando el backend no está disponible (mensaje amigable de conexión).
+| Prueba | Descripción |
+|---|---|
+| Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
+| Login inválido | Verificar que el backend rechace credenciales incorrectas. |
+| Campos vacíos | Verificar el comportamiento cuando no se envían todos los datos requeridos. |
+| Admin access | Verificar la autenticación de un usuario con rol Administrador. |
+| User access | Verificar la autenticación de un usuario con rol Usuario. |
+| Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
+| Logout | Verificar el cierre de sesión desde el frontend. |
+| Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
 
 ## Credenciales de prueba
 
