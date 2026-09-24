@@ -70,26 +70,39 @@ El login envÃ­a al backend:
 ## Pruebas
 ## Pruebas de HU1
 
-| Prueba | Descripción |
+<<<<<<< HEAD
+| Prueba | DescripciÃ³n |
 |---|---|
-| Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
-| Login inválido | Verificar que el backend rechace credenciales incorrectas. |
-| Campos vacíos | Verificar el comportamiento cuando no se envían todos los datos requeridos. |
-| Admin access | Verificar la autenticación de un usuario con rol Administrador. |
-| User access | Verificar la autenticación de un usuario con rol Usuario. |
-| Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
-| Logout | Verificar el cierre de sesión desde el frontend. |
-| Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
-| Intentos fallidos | Verificar que tras 3 intentos fallidos consecutivos se muestre una advertencia de seguridad. |
+| Login vÃ¡lido | Verificar que el backend permita el acceso con credenciales correctas. |
+| Login invÃ¡lido | Verificar que el backend rechace credenciales incorrectas. |
+| Campos vacÃ­os | Verificar el comportamiento cuando no se envÃ­an todos los datos requeridos. |
+| Admin access | Verificar la autenticaciÃ³n de un usuario con rol Administrador. |
+| User access | Verificar la autenticaciÃ³n de un usuario con rol Usuario. |
+| Persistencia de sesiÃ³n | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesiÃ³n. |
+| Logout | Verificar el cierre de sesiÃ³n desde el frontend. |
+| Backend no disponible | Verificar el comportamiento del frontend cuando la API no estÃ¡ disponible. |
+=======
+Pruebas pensadas para HU1:
+
+- Login con credenciales vÃ¡lidas (permite el acceso).
+- Login con credenciales invÃ¡lidas (rechaza el acceso y muestra mensaje).
+- EnvÃ­o del formulario con campos vacÃ­os (valida que no se envÃ­en).
+- Acceso como **Administrador** (vista de panel de administraciÃ³n).
+- Acceso como **Usuario** (vista de panel de usuario).
+- Permanencia de sesiÃ³n al recargar la pÃ¡gina.
+- Cierre de sesiÃ³n (limpia la sesiÃ³n y regresa al login).
+- Comportamiento cuando el backend no estÃ¡ disponible (mensaje amigable de conexiÃ³n).
+- DespuÃ©s de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario.
 
 ## Limitaciones conocidas
 
-- Las contraseñas se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementación completa: se planea agregar hashing con bcrypt en un próximo sprint).
-- No hay persistencia real de datos; la información se reinicia al detener el servidor backend.
+- Las contraseÃ±as se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementaciÃ³n completa: se planea agregar hashing con bcrypt en un prÃ³ximo sprint).
+- No hay persistencia real de datos; la informaciÃ³n se reinicia al detener el servidor backend.
 
-## Gestión del proyecto
+## GestiÃ³n del proyecto
 
 Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
+>>>>>>> 9f625113e7f23d4bdeb8fa65889b498c01c3c334
 
 ## Credenciales de prueba
 
