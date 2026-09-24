@@ -70,16 +70,26 @@ El login envÃ­a al backend:
 ## Pruebas
 ## Pruebas de HU1
 
-| Prueba | DescripciÃ³n |
+| Prueba | Descripción |
 |---|---|
-| Login vÃ¡lido | Verificar que el backend permita el acceso con credenciales correctas. |
-| Login invÃ¡lido | Verificar que el backend rechace credenciales incorrectas. |
-| Campos vacÃ­os | Verificar el comportamiento cuando no se envÃ­an todos los datos requeridos. |
-| Admin access | Verificar la autenticaciÃ³n de un usuario con rol Administrador. |
-| User access | Verificar la autenticaciÃ³n de un usuario con rol Usuario. |
-| Persistencia de sesiÃ³n | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesiÃ³n. |
-| Logout | Verificar el cierre de sesiÃ³n desde el frontend. |
-| Backend no disponible | Verificar el comportamiento del frontend cuando la API no estÃ¡ disponible. |
+| Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
+| Login inválido | Verificar que el backend rechace credenciales incorrectas. |
+| Campos vacíos | Verificar el comportamiento cuando no se envían todos los datos requeridos. |
+| Admin access | Verificar la autenticación de un usuario con rol Administrador. |
+| User access | Verificar la autenticación de un usuario con rol Usuario. |
+| Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
+| Logout | Verificar el cierre de sesión desde el frontend. |
+| Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
+| Intentos fallidos | Verificar que tras 3 intentos fallidos consecutivos se muestre una advertencia de seguridad. |
+
+## Limitaciones conocidas
+
+- Las contraseñas se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementación completa: se planea agregar hashing con bcrypt en un próximo sprint).
+- No hay persistencia real de datos; la información se reinicia al detener el servidor backend.
+
+## Gestión del proyecto
+
+Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
 
 ## Credenciales de prueba
 
