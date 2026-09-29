@@ -28,12 +28,14 @@ Actualmente se implementó la **HU1: Inicio de sesión**, que permite a los usua
 - La comunicación entre frontend y backend se realiza por **HTTP** mediante `fetch` (`POST /api/auth/login`). El frontend no implementa lógica de autenticación propia: solo consume el contrato del backend.
 - La sesión se mantiene con `sessionStorage` guardando únicamente `id`, `usuario` y `rol` del usuario autenticado.
 - La separación de responsabilidades entre frontend y backend busca cohesión y bajo acoplamiento, de modo que cada capa pueda mantenerse y probarse de forma independiente.
+- **Persistencia de HU2 y HU3**: los laboratorios y las reservas se almacenan en **SQL Server** (ver `backend/sql/schema.sql`), accedidos mediante el paquete `mssql` a través de un pool de conexiones (`src/config/db.js`). Los repositorios exponen la misma interfaz que antes, así que los services y controladores no tuvieron que cambiar su lógica de negocio. La autenticación de HU1 sigue usando datos en memoria por ahora.
 
 ## Implementación
 
 **Requisitos previos**
 
 - Node.js y npm instalados (entorno probado con Node v24.21.0).
+- SQL Server (local o remoto) con acceso de lectura/escritura.
 
 **Backend**
 
@@ -42,6 +44,12 @@ cd backend
 npm install
 npm run dev
 ```
+
+**Configuración de la base de datos (SQL Server)**
+
+1. Ejecutar `backend/sql/schema.sql` en su instancia de SQL Server (crea la base `QualityLabDB`, las tablas y los datos de ejemplo).
+2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc.
+3. Instalar las dependencias nuevas: `npm install mssql dotenv` (dentro de `backend/`).
 
 - Ejecuta en: `http://localhost:3000`
 - Documentación Swagger: `http://localhost:3000/api-docs`
@@ -97,7 +105,7 @@ Pruebas pensadas para HU1:
 ## Limitaciones conocidas
 
 - Las contraseñas se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementación completa: se planea agregar hashing con bcrypt en un próximo sprint).
-- No hay persistencia real de datos; la información se reinicia al detener el servidor backend.
+- Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
 
 ## Gestión del proyecto
 
