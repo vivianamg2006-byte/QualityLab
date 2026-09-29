@@ -75,10 +75,37 @@ El login envía al backend:
 }
 ```
 
-## Pruebas
+**Frontend: HU-2 y HU-3 (laboratorios y disponibilidad)**
+
+- **HU-2 (lista de laboratorios):** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado de cada laboratorio. Maneja los estados de carga, error (con botón "Reintentar") y lista vacía.
+- **HU-3 (disponibilidad):** `src/components/Disponibilidad.jsx` se abre al elegir un laboratorio. El usuario indica fecha, hora de inicio y hora de fin, y se consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. Muestra si el laboratorio está disponible o si ya tiene una reserva en ese horario, y también muestra los mensajes de error del backend (por ejemplo, horario inválido).
+- **Servicio:** `src/services/laboratorioService.js` concentra las llamadas a la API, igual que `authService.js`.
+- Las pantallas se muestran dentro del `Dashboard` una vez iniciada la sesión.
+
+**Variables de entorno del frontend**
+
+Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `VITE_API_URL` | URL base del backend | `http://localhost:3000` |
+| `VITE_USAR_MOCK` | `true` para usar datos simulados sin backend | `false` |
+
+**Cómo ejecutar el proyecto completo**
+
+1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
+2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
+3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `1234`) y usar la sección "Laboratorios".
+
+**Notas de deployment**
+
+- Para producción: `npm run build` en `ReservaLab-UTN/` genera la carpeta `dist/`, que se puede servir con cualquier servidor estático.
+- Definir `VITE_API_URL` con la URL pública del backend antes de compilar, porque Vite incluye esa variable en el build.
+- El backend ya tiene CORS habilitado; en producción conviene restringirlo al dominio del frontend.
+
 ## Pruebas de HU1
 
-<<<<<<< HEAD
 | Prueba | Descripción |
 |---|---|
 | Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
@@ -89,18 +116,7 @@ El login envía al backend:
 | Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
 | Logout | Verificar el cierre de sesión desde el frontend. |
 | Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
-=======
-Pruebas pensadas para HU1:
-
-- Login con credenciales válidas (permite el acceso).
-- Login con credenciales inválidas (rechaza el acceso y muestra mensaje).
-- Envío del formulario con campos vacíos (valida que no se envíen).
-- Acceso como **Administrador** (vista de panel de administración).
-- Acceso como **Usuario** (vista de panel de usuario).
-- Permanencia de sesión al recargar la página.
-- Cierre de sesión (limpia la sesión y regresa al login).
-- Comportamiento cuando el backend no está disponible (mensaje amigable de conexión).
-- Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario.
+| Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. |
 
 ## Limitaciones conocidas
 
@@ -110,7 +126,6 @@ Pruebas pensadas para HU1:
 ## Gestión del proyecto
 
 Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
->>>>>>> 9f625113e7f23d4bdeb8fa65889b498c01c3c334
 
 ## Credenciales de prueba
 
@@ -138,8 +153,8 @@ qualitylab/
 ├── ReservaLab-UTN/        # Frontend (React + Vite)
 │   └── src/
 │       ├── assets/
-│       ├── components/    # Login.jsx, Dashboard.jsx
-│       ├── services/      # authService.js (consumo del API y sesión)
+│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad
+│       ├── services/      # authService.js y laboratorioService.js
 │       ├── App.jsx
 │       ├── App.css
 │       ├── index.css
