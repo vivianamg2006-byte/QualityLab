@@ -76,8 +76,8 @@ El login envía al backend:
 
 **Frontend: HU-2 y HU-3 (laboratorios y disponibilidad)**
 
-- **HU-2 (lista de laboratorios):** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado de cada laboratorio. Maneja los estados de carga, error (con botón "Reintentar") y lista vacía.
-- **HU-3 (disponibilidad):** `src/components/Disponibilidad.jsx` se abre al elegir un laboratorio. El usuario indica fecha, hora de inicio y hora de fin, y se consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. Muestra si el laboratorio está disponible o si ya tiene una reserva en ese horario, y también muestra los mensajes de error del backend (por ejemplo, horario inválido).
+- **HU-2 (lista de laboratorios):** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado ("Habilitado" o "Fuera de servicio") de cada laboratorio. Permite filtrar por estado y por ubicación (parámetros `estado` y `ubicacion` del endpoint). Cada laboratorio tiene el botón "Seleccionar" para iniciar la reserva. Maneja los estados de carga, error (con botón "Reintentar"), lista vacía y "ningún laboratorio coincide con los filtros".
+- **HU-3 (disponibilidad):** `src/components/Disponibilidad.jsx` se abre al seleccionar un laboratorio. El usuario indica fecha, hora inicial y hora final; el frontend valida que no falten datos y que la hora final sea mayor que la inicial, y consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. El resultado se muestra explícitamente como **"Disponible"** o **"No disponible"** (el backend descarta las reservas canceladas). Si está disponible, aparece el botón "Continuar con la reserva" (la confirmación de la reserva corresponde al siguiente sprint). Los laboratorios fuera de servicio muestran un aviso y no permiten continuar.
 - **Servicio:** `src/services/laboratorioService.js` concentra las llamadas a la API, igual que `authService.js`.
 - Las pantallas se muestran dentro del `Dashboard` una vez iniciada la sesión.
 
