@@ -78,7 +78,6 @@ El login envía al backend:
 ## Pruebas
 ## Pruebas de HU1
 
-<<<<<<< HEAD
 | Prueba | Descripción |
 |---|---|
 | Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
@@ -89,18 +88,6 @@ El login envía al backend:
 | Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
 | Logout | Verificar el cierre de sesión desde el frontend. |
 | Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
-=======
-Pruebas pensadas para HU1:
-
-- Login con credenciales válidas (permite el acceso).
-- Login con credenciales inválidas (rechaza el acceso y muestra mensaje).
-- Envío del formulario con campos vacíos (valida que no se envíen).
-- Acceso como **Administrador** (vista de panel de administración).
-- Acceso como **Usuario** (vista de panel de usuario).
-- Permanencia de sesión al recargar la página.
-- Cierre de sesión (limpia la sesión y regresa al login).
-- Comportamiento cuando el backend no está disponible (mensaje amigable de conexión).
-- Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario.
 
 ## Limitaciones conocidas
 
@@ -110,7 +97,6 @@ Pruebas pensadas para HU1:
 ## Gestión del proyecto
 
 Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
->>>>>>> 9f625113e7f23d4bdeb8fa65889b498c01c3c334
 
 ## Credenciales de prueba
 
