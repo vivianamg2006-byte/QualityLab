@@ -92,6 +92,41 @@ Actualmente se implementaron:
 
 ---
 
+---
+
+## RNF1 — Seguridad de autenticación
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Hash de contraseñas | Las contraseñas de los usuarios se almacenan cifradas (hash) con bcrypt, nunca en texto plano. |
+| Protección de rutas | Ninguna funcionalidad protegida (`/api/laboratorios` y sus subrutas) es accesible sin un token de sesión válido. |
+| Rechazo sin sesión | El backend rechaza con 401 cualquier petición sin token o con token inválido/expirado. |
+| Permisos por rol | Existe un middleware (`requireRole`) capaz de restringir endpoints según el rol del usuario autenticado, listo para aplicarse a funcionalidades exclusivas de Administrador en próximos sprints. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #6. |
+
+### Implementación
+
+- **Hash de contraseñas:** `bcryptjs` genera y verifica los hashes. El repositorio de usuarios (`usuarioRepository.js`) ya no compara contraseñas directamente; la comparación (`bcrypt.compare`) ocurre en `authService.js`.
+- **Autenticación por token (JWT):** al iniciar sesión exitosamente, el backend genera un token JWT (`jsonwebtoken`) que el frontend guarda en `sessionStorage` y envía en el header `Authorization: Bearer <token>` en cada petición a rutas protegidas.
+- **Middleware de protección:** `backend/src/middleware/authMiddleware.js` expone `requireAuth` (verifica el token) y `requireRole` (verifica el rol). `requireAuth` se aplica a todas las rutas bajo `/api/laboratorios` en `app.js`.
+- **Frontend:** `authService.js` guarda y expone el token; `laboratorioService.js` lo envía en cada petición y, si el backend responde 401, cierra la sesión local y solicita volver a iniciar sesión.
+
+### Pruebas
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
+| Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
+| Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
+| Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
+| Acceso con token expirado | Token generado hace más de 2 horas | Responde 401 indicando sesión expirada. |
+| Acceso con token válido | `GET /api/laboratorios` con token de un login reciente | Responde 200 con la lista de laboratorios. |
+| Frontend ante sesión expirada | El backend responde 401 durante el uso de la app | El frontend cierra la sesión local y solicita iniciar sesión nuevamente. |
+
+---
+
 ## Implementación general del proyecto
 
 **Requisitos previos**
@@ -199,8 +234,8 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 
 ## Limitaciones conocidas
 
-- Las contraseñas se almacenan actualmente en texto plano en memoria (RNF1 pendiente de implementación completa: se planea agregar hashing con bcrypt en un próximo sprint).
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
+- El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
 ## Gestión del proyecto
 
@@ -212,9 +247,9 @@ Definidas en `backend/src/data/usuariosData.js`:
 
 | Usuario | Contraseña | Rol |
 |---|---|---|
-| admin | 1234 | Administrador |
-| juan | abcd | Usuario |
-| maria | clave123 | Usuario |
+| admin | admin1234 | Administrador |
+| juan | juan1234 | Usuario |
+| maria | maria1234 | Usuario |
 
 ## Estructura general
 
