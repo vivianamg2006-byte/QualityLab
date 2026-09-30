@@ -1,4 +1,5 @@
 import { cerrarSesion } from '../services/authService'
+import Laboratorios from './Laboratorios'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
 function Dashboard({ usuario, onLogout }) {
@@ -92,6 +93,8 @@ function Dashboard({ usuario, onLogout }) {
             </dl>
           </article>
         </section>
+
+        <Laboratorios />
       </div>
     </main>
   )
