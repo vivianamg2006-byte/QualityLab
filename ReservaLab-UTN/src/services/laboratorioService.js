@@ -1,8 +1,12 @@
+import { obtenerToken, cerrarSesion } from './authService'
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const USAR_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
 
 const MENSAJE_SIN_CONEXION =
   'No se pudo conectar con el servidor. Verifique que el backend esté ejecutándose.'
+const MENSAJE_SESION_EXPIRADA =
+  'Su sesión expiró o no es válida. Por favor inicie sesión nuevamente.'
 
 // Datos simulados: solo se usan si VITE_USAR_MOCK=true (útil si el backend no está listo).
 const LABORATORIOS_MOCK = [
@@ -11,8 +15,23 @@ const LABORATORIOS_MOCK = [
   { id: 3, nombre: 'Laboratorio de Hardware', ubicacion: 'Edificio B, piso 1', capacidad: 15, estado: 'Fuera de servicio' },
 ]
 
+function headersAutenticados() {
+  const token = obtenerToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function leerJson(respuesta) {
   return respuesta.json().catch(() => ({}))
+}
+
+// RNF1: si el backend rechaza por sesión inválida/expirada (401), cerramos
+// la sesión local para forzar el regreso al login.
+function manejarNoAutorizado(respuesta) {
+  if (respuesta.status === 401) {
+    cerrarSesion()
+    return MENSAJE_SESION_EXPIRADA
+  }
+  return null
 }
 
 function filtrarMock({ estado, ubicacion }) {
@@ -24,7 +43,6 @@ function filtrarMock({ estado, ubicacion }) {
 }
 
 // HU-2: GET /api/laboratorios?estado=&ubicacion=
-// Los filtros son opcionales y los aplica el backend.
 export async function obtenerLaboratorios({ estado = '', ubicacion = '' } = {}) {
   if (USAR_MOCK) {
     return { exito: true, laboratorios: filtrarMock({ estado, ubicacion }) }
@@ -36,7 +54,13 @@ export async function obtenerLaboratorios({ estado = '', ubicacion = '' } = {}) 
   const consulta = parametros.toString() ? `?${parametros}` : ''
 
   try {
-    const respuesta = await fetch(`${API_URL}/api/laboratorios${consulta}`)
+    const respuesta = await fetch(`${API_URL}/api/laboratorios${consulta}`, {
+      headers: headersAutenticados(),
+    })
+
+    const mensajeSesion = manejarNoAutorizado(respuesta)
+    if (mensajeSesion) return { exito: false, mensaje: mensajeSesion, sesionExpirada: true }
+
     const datos = await leerJson(respuesta)
 
     if (respuesta.ok) {
@@ -70,8 +94,13 @@ export async function consultarDisponibilidad(id, fecha, horaInicio, horaFin) {
   try {
     const parametros = new URLSearchParams({ fecha, horaInicio, horaFin })
     const respuesta = await fetch(
-      `${API_URL}/api/laboratorios/${id}/disponibilidad?${parametros}`
+      `${API_URL}/api/laboratorios/${id}/disponibilidad?${parametros}`,
+      { headers: headersAutenticados() }
     )
+
+    const mensajeSesion = manejarNoAutorizado(respuesta)
+    if (mensajeSesion) return { exito: false, mensaje: mensajeSesion, sesionExpirada: true }
+
     const datos = await leerJson(respuesta)
 
     if (respuesta.ok) return { exito: true, ...datos }

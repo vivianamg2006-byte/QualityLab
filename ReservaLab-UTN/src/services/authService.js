@@ -1,5 +1,6 @@
-const API_URL = 'http://localhost:3000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const SESSION_KEY = 'qualitylab_sesion'
+const TOKEN_KEY = 'qualitylab_token'
 
 export async function iniciarSesion(usuario, password) {
   try {
@@ -15,6 +16,7 @@ export async function iniciarSesion(usuario, password) {
 
     if (respuesta.ok) {
       guardarSesion(datos.usuario)
+      guardarToken(datos.token)
       return { exito: true, usuario: datos.usuario }
     }
 
@@ -46,6 +48,15 @@ export function obtenerSesion() {
   }
 }
 
+export function guardarToken(token) {
+  sessionStorage.setItem(TOKEN_KEY, token)
+}
+
+export function obtenerToken() {
+  return sessionStorage.getItem(TOKEN_KEY)
+}
+
 export function cerrarSesion() {
   sessionStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
 }
