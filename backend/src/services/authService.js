@@ -1,11 +1,16 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const usuarioRepository = require('../repositories/usuarioRepository');
 
-// Reglas de negocio de HU1 - Inicio de sesión.
-// Esta función NO depende de Express ni de HTTP: puede probarse con un
-// simple test unitario llamando login('admin', '1234') directamente,
-// tal como lo exige el RNF2 (mantenibilidad y testabilidad).
+// En un entorno real, esto vendría de una variable de entorno (.env).
+// Por ahora usamos un valor fijo para el desarrollo.
+const JWT_SECRET = process.env.JWT_SECRET || 'qualitylab-dev-secret';
+const JWT_EXPIRES_IN = '2h';
 
-function login(usuario, password) {
+// Reglas de negocio de HU1 - Inicio de sesión + RNF1 - Seguridad de autenticación.
+// login() ahora es asíncrona porque bcrypt.compare lo requiere.
+
+async function login(usuario, password) {
   if (!usuario || !password) {
     return {
       exito: false,
@@ -13,10 +18,7 @@ function login(usuario, password) {
     };
   }
 
-  const usuarioEncontrado = usuarioRepository.buscarPorCredenciales(
-    usuario,
-    password
-  );
+  const usuarioEncontrado = usuarioRepository.buscarPorUsuario(usuario);
 
   if (!usuarioEncontrado) {
     return {
@@ -25,17 +27,46 @@ function login(usuario, password) {
     };
   }
 
+  const passwordValida = await bcrypt.compare(
+    password,
+    usuarioEncontrado.password
+  );
+
+  if (!passwordValida) {
+    return {
+      exito: false,
+      mensaje: 'Usuario o contraseña incorrectos.',
+    };
+  }
+
+  const datosUsuario = {
+    id: usuarioEncontrado.id,
+    usuario: usuarioEncontrado.usuario,
+    rol: usuarioEncontrado.rol,
+  };
+
+  const token = jwt.sign(datosUsuario, JWT_SECRET, {
+    expiresIn: JWT_EXPIRES_IN,
+  });
+
   return {
     exito: true,
     mensaje: 'Inicio de sesión exitoso.',
-    usuario: {
-      id: usuarioEncontrado.id,
-      usuario: usuarioEncontrado.usuario,
-      rol: usuarioEncontrado.rol,
-    },
+    usuario: datosUsuario,
+    token,
   };
+}
+
+function verificarToken(token) {
+  try {
+    return { valido: true, datos: jwt.verify(token, JWT_SECRET) };
+  } catch {
+    return { valido: false };
+  }
 }
 
 module.exports = {
   login,
+  verificarToken,
+  JWT_SECRET,
 };
