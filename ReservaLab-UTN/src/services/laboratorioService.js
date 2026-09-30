@@ -15,12 +15,28 @@ async function leerJson(respuesta) {
   return respuesta.json().catch(() => ({}))
 }
 
-// HU-2: GET /api/laboratorios
-export async function obtenerLaboratorios() {
-  if (USAR_MOCK) return { exito: true, laboratorios: LABORATORIOS_MOCK }
+function filtrarMock({ estado, ubicacion }) {
+  return LABORATORIOS_MOCK.filter(
+    (l) =>
+      (!estado || l.estado === estado) &&
+      (!ubicacion || l.ubicacion.toLowerCase().includes(ubicacion.toLowerCase()))
+  )
+}
+
+// HU-2: GET /api/laboratorios?estado=&ubicacion=
+// Los filtros son opcionales y los aplica el backend.
+export async function obtenerLaboratorios({ estado = '', ubicacion = '' } = {}) {
+  if (USAR_MOCK) {
+    return { exito: true, laboratorios: filtrarMock({ estado, ubicacion }) }
+  }
+
+  const parametros = new URLSearchParams()
+  if (estado) parametros.set('estado', estado)
+  if (ubicacion.trim()) parametros.set('ubicacion', ubicacion.trim())
+  const consulta = parametros.toString() ? `?${parametros}` : ''
 
   try {
-    const respuesta = await fetch(`${API_URL}/api/laboratorios`)
+    const respuesta = await fetch(`${API_URL}/api/laboratorios${consulta}`)
     const datos = await leerJson(respuesta)
 
     if (respuesta.ok) {
@@ -38,7 +54,8 @@ export async function obtenerLaboratorios() {
 // HU-3: GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=
 export async function consultarDisponibilidad(id, fecha, horaInicio, horaFin) {
   if (USAR_MOCK) {
-    const ocupado = fecha === '2026-10-01' && horaInicio < '10:00' && horaFin > '08:00'
+    const ocupado =
+      id === 1 && fecha === '2026-10-01' && horaInicio < '10:00' && horaFin > '08:00'
     const lab = LABORATORIOS_MOCK.find((l) => l.id === id)
     return {
       exito: true,

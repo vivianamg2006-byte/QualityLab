@@ -3,16 +3,22 @@ import { obtenerLaboratorios } from '../services/laboratorioService'
 import Disponibilidad from './Disponibilidad'
 import './Laboratorios.css'
 
+const FILTROS_VACIOS = { estado: '', ubicacion: '' }
+
 function Laboratorios() {
   const [laboratorios, setLaboratorios] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [seleccionado, setSeleccionado] = useState(null)
   const [intento, setIntento] = useState(0)
+  const [borrador, setBorrador] = useState(FILTROS_VACIOS)
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS)
+
+  const hayFiltros = Boolean(filtros.estado || filtros.ubicacion)
 
   useEffect(() => {
     let activo = true
-    obtenerLaboratorios().then((resultado) => {
+    obtenerLaboratorios(filtros).then((resultado) => {
       if (!activo) return
       if (resultado.exito) {
         setLaboratorios(resultado.laboratorios)
@@ -25,11 +31,27 @@ function Laboratorios() {
     return () => {
       activo = false
     }
-  }, [intento])
+  }, [intento, filtros])
 
-  function reintentar() {
+  function recargar() {
     setCargando(true)
     setError('')
+    setIntento((n) => n + 1)
+  }
+
+  function aplicarFiltros(evento) {
+    evento.preventDefault()
+    setCargando(true)
+    setError('')
+    setFiltros({ estado: borrador.estado, ubicacion: borrador.ubicacion.trim() })
+    setIntento((n) => n + 1)
+  }
+
+  function limpiarFiltros() {
+    setBorrador(FILTROS_VACIOS)
+    setCargando(true)
+    setError('')
+    setFiltros(FILTROS_VACIOS)
     setIntento((n) => n + 1)
   }
 
@@ -45,6 +67,38 @@ function Laboratorios() {
   return (
     <section className="labs" aria-labelledby="labs-titulo">
       <h2 id="labs-titulo" className="labs-titulo">Laboratorios</h2>
+      <p className="labs-item-detalle">
+        Seleccione un laboratorio para consultar su disponibilidad e iniciar una reserva.
+      </p>
+
+      <form className="labs-form" onSubmit={aplicarFiltros}>
+        <label className="labs-campo">
+          Estado
+          <select
+            value={borrador.estado}
+            onChange={(e) => setBorrador({ ...borrador, estado: e.target.value })}
+          >
+            <option value="">Todos</option>
+            <option value="Habilitado">Habilitado</option>
+            <option value="Fuera de servicio">Fuera de servicio</option>
+          </select>
+        </label>
+        <label className="labs-campo">
+          Ubicación
+          <input
+            type="text"
+            placeholder="Ej. Edificio A"
+            value={borrador.ubicacion}
+            onChange={(e) => setBorrador({ ...borrador, ubicacion: e.target.value })}
+          />
+        </label>
+        <button type="submit" className="labs-boton">Filtrar</button>
+        {hayFiltros && (
+          <button type="button" className="labs-enlace" onClick={limpiarFiltros}>
+            Quitar filtros
+          </button>
+        )}
+      </form>
 
       {cargando && (
         <p className="labs-mensaje" role="status">Cargando laboratorios...</p>
@@ -53,7 +107,7 @@ function Laboratorios() {
       {!cargando && error && (
         <div className="labs-mensaje labs-mensaje-error" role="alert">
           <p>{error}</p>
-          <button type="button" className="labs-boton" onClick={reintentar}>
+          <button type="button" className="labs-boton" onClick={recargar}>
             Reintentar
           </button>
         </div>
@@ -61,7 +115,9 @@ function Laboratorios() {
 
       {!cargando && !error && laboratorios.length === 0 && (
         <p className="labs-mensaje">
-          Aún no hay laboratorios registrados. Cuando se agreguen, aparecerán aquí.
+          {hayFiltros
+            ? 'Ningún laboratorio coincide con los filtros. Pruebe con otros valores o quite los filtros.'
+            : 'Aún no hay laboratorios registrados. Cuando se agreguen, aparecerán aquí.'}
         </p>
       )}
 
@@ -87,7 +143,7 @@ function Laboratorios() {
                   className="labs-boton"
                   onClick={() => setSeleccionado(lab)}
                 >
-                  Consultar disponibilidad
+                  Seleccionar
                 </button>
               </li>
             )
