@@ -2,7 +2,22 @@
 
 Sistema Web de Reservas de Laboratorios para la **Universidad Técnica Nacional (UTN)**, desarrollado como parte del curso **ISW-622 – Pruebas de Software**.
 
-Actualmente se implementó la **HU1: Inicio de sesión**, que permite a los usuarios autenticarse con su usuario y contraseña para acceder a la aplicación según su rol (Administrador o Usuario). Las funcionalidades de reservas, laboratorios y administración se desarrollarán en próximos sprints.
+Actualmente se implementaron:
+
+- **HU1: Inicio de sesión**
+- **HU2: Visualizar laboratorios**
+- **HU3: Consultar disponibilidad de un laboratorio**
+
+## Arquitectura general
+
+- El sistema está dividido en dos aplicaciones independientes: **frontend** y **backend**.
+- **Frontend**: React + Vite (`ReservaLab-UTN/`). La interfaz se organiza en componentes (`components/`), servicios de consumo del API (`services/`) y estilo en CSS plano.
+- **Backend**: API REST con Node.js y Express (`backend/`), organizada por capas: rutas, controladores, servicios, repositorios y datos. Incluye documentación Swagger.
+- La comunicación entre frontend y backend se realiza por **HTTP** mediante `fetch`. El frontend no implementa lógica de negocio propia: solo consume el contrato del backend.
+- La separación de responsabilidades entre frontend y backend busca cohesión y bajo acoplamiento, de modo que cada capa pueda mantenerse y probarse de forma independiente.
+- **Persistencia**: los laboratorios y las reservas (HU2/HU3) se almacenan en **SQL Server** (ver `backend/sql/schema.sql`), accedidos mediante el paquete `mssql` a través de un pool de conexiones (`src/config/db.js`). La autenticación (HU1) sigue usando datos en memoria por ahora.
+
+---
 
 ## HU1 — Inicio de sesión
 
@@ -17,19 +32,67 @@ Actualmente se implementó la **HU1: Inicio de sesión**, que permite a los usua
 | Roles | El sistema distingue entre los roles **Administrador** y **Usuario**. |
 | Identificación | El usuario autenticado permanece identificado durante toda la sesión (persistencia de sesión). |
 | Calidad del código | La aplicación ejecuta sin errores importantes. |
-| Repositorio | El código está subido al repositorio. |
+| Repositorio | El código está subido al repositorio, con commits que referencian el PBI #1. |
 
-## Notas de la solución
+### Implementación
 
-- El sistema está dividido en dos aplicaciones independientes: **frontend** y **backend**.
-- **Frontend**: React + Vite (`ReservaLab-UTN/`). La interfaz se organiza en componentes (`components/`), servicios de consumo del API (`services/`) y estilo en CSS plano.
-- **Backend**: API REST con Node.js y Express (`backend/`), organizada por capas: rutas, controladores, servicios, repositorios y datos. Incluye documentación Swagger.
-- La comunicación entre frontend y backend se realiza por **HTTP** mediante `fetch` (`POST /api/auth/login`). El frontend no implementa lógica de autenticación propia: solo consume el contrato del backend.
-- La sesión se mantiene con `sessionStorage` guardando únicamente `id`, `usuario` y `rol` del usuario autenticado.
-- La separación de responsabilidades entre frontend y backend busca cohesión y bajo acoplamiento, de modo que cada capa pueda mantenerse y probarse de forma independiente.
-- **Persistencia de HU2 y HU3**: los laboratorios y las reservas se almacenan en **SQL Server** (ver `backend/sql/schema.sql`), accedidos mediante el paquete `mssql` a través de un pool de conexiones (`src/config/db.js`). Los repositorios exponen la misma interfaz que antes, así que los services y controladores no tuvieron que cambiar su lógica de negocio. La autenticación de HU1 sigue usando datos en memoria por ahora.
+**Backend:** endpoint `POST /api/auth/login`, organizado en capas (`routes` → `controllers` → `services` → `repositories` → `data`). Las contraseñas de los usuarios de ejemplo están definidas en `backend/src/data/usuariosData.js`.
 
-## Implementación
+**Frontend:**
+- `src/components/Login.jsx`: formulario de usuario/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
+- `src/components/Dashboard.jsx`: pantalla posterior al login, muestra el nombre y rol del usuario autenticado, y permite cerrar sesión.
+- `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda únicamente `id`, `usuario` y `rol`).
+
+---
+
+## HU2 — Visualizar laboratorios
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend consume correctamente `GET /api/laboratorios`. |
+| Listado | Se muestran todos los laboratorios con nombre, ubicación, capacidad y estado. |
+| Estado del laboratorio | Se distingue visualmente entre "Habilitado" y "Fuera de servicio". |
+| Filtros | El listado permite filtrar por estado y por ubicación. |
+| Selección | El usuario puede seleccionar un laboratorio para consultar su disponibilidad. |
+| Persistencia | Los laboratorios se almacenan correctamente en SQL Server. |
+| Manejo de errores | El frontend maneja los estados de carga, error y lista vacía sin romperse. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #2. |
+
+### Implementación
+
+**Frontend:** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado ("Habilitado" o "Fuera de servicio") de cada laboratorio. Permite filtrar por estado y por ubicación (parámetros `estado` y `ubicacion` del endpoint). Cada laboratorio tiene el botón "Seleccionar" para iniciar la reserva. Maneja los estados de carga, error (con botón "Reintentar"), lista vacía y "ningún laboratorio coincide con los filtros".
+
+**Servicio:** `src/services/laboratorioService.js` concentra las llamadas a la API, igual que `authService.js`.
+
+---
+
+## HU3 — Consultar disponibilidad
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend consume correctamente `GET /api/laboratorios/{id}/disponibilidad`. |
+| Selección | El usuario puede consultar la disponibilidad de un laboratorio seleccionado. |
+| Validación de horario | Se rechazan consultas con datos faltantes o con hora final menor o igual a la inicial. |
+| Disponibilidad | El sistema indica explícitamente "Disponible" o "No disponible" según las reservas existentes. |
+| Reservas canceladas | Las reservas canceladas no afectan el cálculo de disponibilidad. |
+| Laboratorio fuera de servicio | No se permite continuar con la reserva si el laboratorio está fuera de servicio. |
+| Persistencia | Las reservas utilizadas para determinar la disponibilidad se almacenan correctamente en SQL Server. |
+| Manejo de errores | El frontend maneja los estados de carga y error de la consulta sin romperse. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #3. |
+
+### Implementación
+
+**Frontend:** `src/components/Disponibilidad.jsx` se abre al seleccionar un laboratorio. El usuario indica fecha, hora inicial y hora final; el frontend valida que no falten datos y que la hora final sea mayor que la inicial, y consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. El resultado se muestra explícitamente como **"Disponible"** o **"No disponible"** (el backend descarta las reservas canceladas). Si está disponible, aparece el botón "Continuar con la reserva" (la confirmación de la reserva corresponde al siguiente sprint). Los laboratorios fuera de servicio muestran un aviso y no permiten continuar.
+
+**Servicio:** reutiliza `src/services/laboratorioService.js`.
+
+---
+
+## Implementación general del proyecto
 
 **Requisitos previos**
 
@@ -44,15 +107,14 @@ npm install
 npm run dev
 ```
 
+- Ejecuta en: `http://localhost:3000`
+- Documentación Swagger: `http://localhost:3000/api-docs`
+
 **Configuración de la base de datos (SQL Server)**
 
 1. Ejecutar `backend/sql/schema.sql` en su instancia de SQL Server (crea la base `QualityLabDB`, las tablas y los datos de ejemplo).
-2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc.
+2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc. (cada integrante usa su propia instancia local de SQL Server).
 3. Instalar las dependencias nuevas: `npm install mssql dotenv` (dentro de `backend/`).
-
-- Ejecuta en: `http://localhost:3000`
-- Documentación Swagger: `http://localhost:3000/api-docs`
-- Endpoint de login: `POST http://localhost:3000/api/auth/login`
 
 **Frontend**
 
@@ -64,22 +126,6 @@ npm run dev
 
 - Ejecuta en: `http://localhost:5173`
 - Comandos adicionales: `npm run lint` (revisión de código) y `npm run build` (compilación de producción).
-
-El login envía al backend:
-
-```json
-{
-  "usuario": "admin",
-  "password": "1234"
-}
-```
-
-**Frontend: HU-2 y HU-3 (laboratorios y disponibilidad)**
-
-- **HU-2 (lista de laboratorios):** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado ("Habilitado" o "Fuera de servicio") de cada laboratorio. Permite filtrar por estado y por ubicación (parámetros `estado` y `ubicacion` del endpoint). Cada laboratorio tiene el botón "Seleccionar" para iniciar la reserva. Maneja los estados de carga, error (con botón "Reintentar"), lista vacía y "ningún laboratorio coincide con los filtros".
-- **HU-3 (disponibilidad):** `src/components/Disponibilidad.jsx` se abre al seleccionar un laboratorio. El usuario indica fecha, hora inicial y hora final; el frontend valida que no falten datos y que la hora final sea mayor que la inicial, y consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. El resultado se muestra explícitamente como **"Disponible"** o **"No disponible"** (el backend descarta las reservas canceladas). Si está disponible, aparece el botón "Continuar con la reserva" (la confirmación de la reserva corresponde al siguiente sprint). Los laboratorios fuera de servicio muestran un aviso y no permiten continuar.
-- **Servicio:** `src/services/laboratorioService.js` concentra las llamadas a la API, igual que `authService.js`.
-- Las pantallas se muestran dentro del `Dashboard` una vez iniciada la sesión.
 
 **Variables de entorno del frontend**
 
@@ -103,7 +149,11 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 - Definir `VITE_API_URL` con la URL pública del backend antes de compilar, porque Vite incluye esa variable en el build.
 - El backend ya tiene CORS habilitado; en producción conviene restringirlo al dominio del frontend.
 
-## Pruebas de HU1
+---
+
+## Pruebas
+
+### Pruebas de HU1
 
 | Prueba | Descripción |
 |---|---|
@@ -116,6 +166,36 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 | Logout | Verificar el cierre de sesión desde el frontend. |
 | Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
 | Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. |
+
+### Pruebas de HU2
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Listar laboratorios existentes | `GET /api/laboratorios` | Devuelve la lista de laboratorios con nombre, ubicación, capacidad y estado. |
+| Laboratorio habilitado | Laboratorio con estado "Habilitado" | Se muestra claramente como "Habilitado". |
+| Laboratorio fuera de servicio | Laboratorio con estado "Fuera de servicio" | Se muestra claramente marcado como "Fuera de servicio". |
+| Filtrar por estado | Parámetro `estado` | Se muestran únicamente los laboratorios que coinciden con el estado seleccionado. |
+| Filtrar por ubicación | Parámetro `ubicacion` | Se muestran únicamente los laboratorios que coinciden con la ubicación seleccionada. |
+| Sin coincidencias en el filtro | Filtro que no coincide con ningún laboratorio | Muestra el mensaje "ningún laboratorio coincide con los filtros". |
+| Lista vacía | No hay laboratorios registrados | Muestra un mensaje apropiado, sin errores. |
+| Backend no disponible | Servidor apagado | Muestra un mensaje de error y el botón "Reintentar". |
+| Seleccionar laboratorio | Clic en "Seleccionar" | Permite continuar a la consulta de disponibilidad del laboratorio seleccionado. |
+
+### Pruebas de HU3
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Consulta con horario válido y laboratorio libre | Laboratorio X, fecha futura, 10:00–12:00 sin reservas previas | Responde "Disponible". |
+| Consulta con horario en conflicto | Laboratorio X, mismo horario que una reserva existente | Responde "No disponible". |
+| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. |
+| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. |
+| Campos faltantes | Fecha u horas vacías | El frontend impide enviar la consulta. |
+| Reserva cancelada | Horario con una reserva previamente cancelada | Responde "Disponible" si no existen otras reservas que generen conflicto. |
+| Laboratorio fuera de servicio | Consulta sobre laboratorio con estado "Fuera de servicio" | Responde "No disponible" y no muestra el botón para continuar. |
+| Consulta con fecha válida | Fecha, hora inicial y hora final válidas | El sistema realiza correctamente la consulta al endpoint de disponibilidad. |
+| Backend no disponible | Servidor apagado durante la consulta | El frontend muestra un mensaje de error sin romperse. |
+
+---
 
 ## Limitaciones conocidas
 
@@ -142,14 +222,18 @@ Definidas en `backend/src/data/usuariosData.js`:
 qualitylab/
 ├── backend/               # API REST (Node.js + Express)
 │   ├── index.js
+│   ├── sql/
+│   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
+│   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
 │   └── src/
-│       ├── config/        # Documentación Swagger
+│       ├── config/        # Documentación Swagger + conexión a SQL Server (db.js)
 │       ├── controllers/   # Traducción HTTP <-> servicios
 │       ├── data/          # Datos en memoria (usuarios)
-│       ├── repositories/  # Acceso a datos
+│       ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
 │       ├── routes/        # Definición de rutas
 │       └── services/      # Reglas de negocio
 ├── ReservaLab-UTN/        # Frontend (React + Vite)
+│   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
 │   └── src/
 │       ├── assets/
 │       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad
