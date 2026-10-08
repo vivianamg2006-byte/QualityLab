@@ -109,7 +109,9 @@ function Disponibilidad({ laboratorio, onVolver }) {
           <p>
             {resultado.disponible
               ? `El laboratorio está libre el ${resultado.fecha} de ${resultado.horaInicio} a ${resultado.horaFin}.`
-              : `El laboratorio ya tiene una reserva el ${resultado.fecha} que coincide con el horario de ${resultado.horaInicio} a ${resultado.horaFin}. Pruebe con otro horario.`}
+              : resultado.motivo === 'FUERA_DE_SERVICIO'
+                ? 'El laboratorio está fuera de servicio, por lo que no se puede reservar.'
+                : `El laboratorio ya tiene una reserva el ${resultado.fecha} que coincide con el horario de ${resultado.horaInicio} a ${resultado.horaFin}. Pruebe con otro horario.`}
           </p>
 
           {puedeReservar && !reservaIniciada && (
