@@ -7,13 +7,16 @@ const usuarios = require('../data/usuariosData');
 // NOTA (RNF1): ya no existe "buscarPorCredenciales" comparando contraseñas
 // aquí, porque las contraseñas están hasheadas y compararlas requiere
 // bcrypt.compare (asíncrono) — esa comparación vive en authService.
+//
+// El inicio de sesión ahora se realiza con correo electrónico, no con
+// nombre de usuario.
 
-function buscarPorUsuario(usuario) {
+function buscarPorCorreo(correo) {
   return usuarios.find(
-    (u) => u.usuario.toLowerCase() === usuario.toLowerCase()
+    (u) => u.correo.toLowerCase() === correo.toLowerCase()
   );
 }
 
 module.exports = {
-  buscarPorUsuario,
+  buscarPorCorreo,
 };

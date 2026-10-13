@@ -2,14 +2,14 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const SESSION_KEY = 'qualitylab_sesion'
 const TOKEN_KEY = 'qualitylab_token'
 
-export async function iniciarSesion(usuario, password) {
+export async function iniciarSesion(correo, password) {
   try {
     const respuesta = await fetch(`${API_URL}/api/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ usuario, password }),
+      body: JSON.stringify({ correo, password }),
     })
 
     const datos = await respuesta.json().catch(() => ({}))

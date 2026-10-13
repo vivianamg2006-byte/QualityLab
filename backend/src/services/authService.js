@@ -9,21 +9,22 @@ const JWT_EXPIRES_IN = '2h';
 
 // Reglas de negocio de HU1 - Inicio de sesión + RNF1 - Seguridad de autenticación.
 // login() ahora es asíncrona porque bcrypt.compare lo requiere.
+// El inicio de sesión se realiza con correo electrónico, no con nombre de usuario.
 
-async function login(usuario, password) {
-  if (!usuario || !password) {
+async function login(correo, password) {
+  if (!correo || !password) {
     return {
       exito: false,
-      mensaje: 'Debe proporcionar usuario y contraseña.',
+      mensaje: 'Debe proporcionar correo electrónico y contraseña.',
     };
   }
 
-  const usuarioEncontrado = usuarioRepository.buscarPorUsuario(usuario);
+  const usuarioEncontrado = usuarioRepository.buscarPorCorreo(correo);
 
   if (!usuarioEncontrado) {
     return {
       exito: false,
-      mensaje: 'Usuario o contraseña incorrectos.',
+      mensaje: 'Correo electrónico o contraseña incorrectos.',
     };
   }
 
@@ -35,13 +36,14 @@ async function login(usuario, password) {
   if (!passwordValida) {
     return {
       exito: false,
-      mensaje: 'Usuario o contraseña incorrectos.',
+      mensaje: 'Correo electrónico o contraseña incorrectos.',
     };
   }
 
   const datosUsuario = {
     id: usuarioEncontrado.id,
     usuario: usuarioEncontrado.usuario,
+    correo: usuarioEncontrado.correo,
     rol: usuarioEncontrado.rol,
   };
 
