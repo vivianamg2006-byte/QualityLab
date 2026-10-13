@@ -41,7 +41,7 @@ Actualmente se implementaron:
 **Frontend:**
 - `src/components/Login.jsx`: formulario de usuario/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
 - `src/components/Dashboard.jsx`: pantalla posterior al login, muestra el nombre y rol del usuario autenticado, y permite cerrar sesión.
-- `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda únicamente `id`, `usuario` y `rol`).
+- `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda el usuario autenticado con `id`, `usuario` y `rol`, y el token JWT en una clave separada).
 
 ---
 
@@ -149,7 +149,7 @@ npm run dev
 
 1. Ejecutar `backend/sql/schema.sql` en su instancia de SQL Server (crea la base `QualityLabDB`, las tablas y los datos de ejemplo).
 2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc. (cada integrante usa su propia instancia local de SQL Server).
-3. Instalar las dependencias nuevas: `npm install mssql dotenv` (dentro de `backend/`).
+3. Instalar las dependencias del backend con `npm install` (dentro de `backend/`).
 
 **Frontend**
 
@@ -176,7 +176,7 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
 2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
 3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
-4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `1234`) y usar la sección "Laboratorios".
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `admin1234`) y usar la sección "Laboratorios".
 
 **Notas de deployment**
 
@@ -201,6 +201,37 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 | Logout | Verificar el cierre de sesión desde el frontend. |
 | Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
 | Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. |
+
+#### Pruebas unitarias automatizadas de HU1
+
+Se realizaron **17 pruebas unitarias** del servicio de autenticación `backend/src/services/authService.js` utilizando **Jest 30.5.2**. Las pruebas siguen el patrón **AAA** (Arrange, Act, Assert) y utilizan mocks de Jest para aislar las dependencias `usuarioRepository`, `bcryptjs` y `jsonwebtoken`.
+
+Las pruebas se organizaron en cuatro grupos:
+
+- **4 pruebas positivas (P01–P04):** inicio de sesión con credenciales válidas, identificación de roles, generación y verificación de tokens JWT.
+- **6 pruebas negativas (N01–N06):** campos vacíos, usuario inexistente, contraseña incorrecta y tokens inválidos o expirados.
+- **3 pruebas de excepción (E01–E03):** errores simulados del repositorio de usuarios, de `bcrypt.compare` y de `jwt.sign`.
+- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un usuario recibido como objeto.
+
+**Resultados de las pruebas:** se ejecutaron **17 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (una suite aprobada).
+
+**Cobertura de código:** en una ejecución de cobertura anterior, `authService.js` obtuvo **100 % de sentencias, ramas, funciones y líneas**. Ese reporte se generó cuando había 13 pruebas; para registrar la cobertura con las 17 pruebas actuales debe ejecutarse nuevamente el comando correspondiente. Estas métricas se refieren exclusivamente a `authService.js`, no a todo el backend.
+
+**Ejecución desde `backend/`:**
+
+```bash
+npm install
+npm test
+npm run test:coverage:auth
+```
+
+El último comando genera un reporte de cobertura específico del servicio de autenticación. También está disponible `npm run test:coverage` para ejecutar la cobertura con la configuración general de Jest. El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados pueden incorporarse a la Wiki del proyecto.
+
+**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada.
+
+**Alcance de las pruebas de seguridad:** la prueba S01 no verifica consultas SQL reales, porque la autenticación todavía utiliza datos en memoria; la prueba S02 comprueba el formato de los hashes almacenados, no su validez criptográfica. Asimismo, las pruebas que detectan comportamientos inseguros documentan el estado actual del servicio y no implican que esos riesgos ya se hayan corregido.
+
+Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GIT_EQUIPO.md).
 
 ### Pruebas de HU2
 
@@ -257,6 +288,7 @@ Definidas en `backend/src/data/usuariosData.js`:
 qualitylab/
 ├── backend/               # API REST (Node.js + Express)
 │   ├── index.js
+│   ├── package.json       # Scripts de Jest y dependencias del backend
 │   ├── sql/
 │   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
 │   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
@@ -266,7 +298,7 @@ qualitylab/
 │       ├── data/          # Datos en memoria (usuarios)
 │       ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
 │       ├── routes/        # Definición de rutas
-│       └── services/      # Reglas de negocio
+│       └── services/      # Reglas de negocio; incluye authService.test.js
 ├── ReservaLab-UTN/        # Frontend (React + Vite)
 │   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
 │   └── src/
@@ -277,6 +309,7 @@ qualitylab/
 │       ├── App.css
 │       ├── index.css
 │       └── main.jsx
+├── docs/                  # Documentación técnica y guía de Git del equipo
 ├── .gitignore
 └── README.md
 ```
