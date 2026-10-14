@@ -7,7 +7,8 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "test": "jest --runInBand",
-    "test:coverage": "jest --coverage --runInBand"
+    "test:coverage": "jest --coverage --runInBand",
+    "test:coverage:datos": "jest tests/usuarioRepository.test.js tests/hashContrasena.test.js tests/db.test.js --coverage --collectCoverageFrom=src/repositories/usuarioRepository.js --collectCoverageFrom=src/data/usuariosData.js --collectCoverageFrom=src/config/db.js --runInBand"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
