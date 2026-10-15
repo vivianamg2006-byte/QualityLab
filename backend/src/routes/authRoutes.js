@@ -7,7 +7,7 @@ const router = express.Router();
  * @swagger
  * /api/auth/login:
  *   post:
- *     summary: Inicia sesión con usuario y contraseña
+ *     summary: Inicia sesión con correo electrónico y contraseña
  *     tags: [Autenticación]
  *     requestBody:
  *       required: true
@@ -16,15 +16,15 @@ const router = express.Router();
  *           schema:
  *             type: object
  *             required:
- *               - usuario
+ *               - correo
  *               - password
  *             properties:
- *               usuario:
+ *               correo:
  *                 type: string
- *                 example: admin
+ *                 example: admin@utn.ac.cr
  *               password:
  *                 type: string
- *                 example: "1234"
+ *                 example: "admin1234"
  *     responses:
  *       200:
  *         description: Login exitoso
@@ -45,9 +45,15 @@ const router = express.Router();
  *                     usuario:
  *                       type: string
  *                       example: admin
+ *                     correo:
+ *                       type: string
+ *                       example: admin@utn.ac.cr
  *                     rol:
  *                       type: string
  *                       example: Administrador
+ *                 token:
+ *                   type: string
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
  *       401:
  *         description: Credenciales incorrectas
  *         content:
@@ -57,7 +63,7 @@ const router = express.Router();
  *               properties:
  *                 mensaje:
  *                   type: string
- *                   example: Usuario o contraseña incorrectos.
+ *                   example: Correo electrónico o contraseña incorrectos.
  */
 router.post('/login', authController.login);
 

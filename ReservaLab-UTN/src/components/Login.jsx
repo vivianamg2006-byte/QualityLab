@@ -3,7 +3,7 @@ import { iniciarSesion } from '../services/authService'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
 function Login({ onLogin }) {
-  const [usuario, setUsuario] = useState('')
+  const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [mostrarContrasena, setMostrarContrasena] = useState(false)
   const [error, setError] = useState('')
@@ -15,9 +15,9 @@ function Login({ onLogin }) {
 
     if (cargando) return
 
-    const usuarioLimpio = usuario.trim()
+    const correoLimpio = correo.trim()
 
-    if (!usuarioLimpio) {
+    if (!correoLimpio) {
       setError('Debe ingresar su correo electrónico.')
       return
     }
@@ -31,7 +31,7 @@ function Login({ onLogin }) {
     setCargando(true)
 
     try {
-      const resultado = await iniciarSesion(usuarioLimpio, contrasena)
+      const resultado = await iniciarSesion(correoLimpio, contrasena)
       if (resultado.exito) {
         setIntentosFallidos(0)
         onLogin(resultado.usuario)
@@ -101,14 +101,14 @@ function Login({ onLogin }) {
             </div>
 
             <div className="field">
-              <label htmlFor="usuario">Correo electrónico</label>
+              <label htmlFor="correo">Correo electrónico</label>
               <input
-                id="usuario"
-                name="usuario"
+                id="correo"
+                name="correo"
                 type="email"
-                autoComplete="username"
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
+                autoComplete="email"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
                 placeholder="nombre@correo.com"
                 disabled={cargando}
               />

@@ -39,7 +39,7 @@ Actualmente se implementaron:
 **Backend:** endpoint `POST /api/auth/login`, organizado en capas (`routes` → `controllers` → `services` → `repositories` → `data`). Las contraseñas de los usuarios de ejemplo están definidas en `backend/src/data/usuariosData.js`.
 
 **Frontend:**
-- `src/components/Login.jsx`: formulario de usuario/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
+- `src/components/Login.jsx`: formulario de correo electrónico/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
 - `src/components/Dashboard.jsx`: pantalla posterior al login, muestra el nombre y rol del usuario autenticado, y permite cerrar sesión.
 - `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda el usuario autenticado con `id`, `usuario` y `rol`, y el token JWT en una clave separada).
 
@@ -117,7 +117,7 @@ Actualmente se implementaron:
 
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
-| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
+| Login con contraseña correcta | Correo electrónico y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
 | Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
 | Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
 | Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
@@ -176,7 +176,7 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
 2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
 3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
-4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `admin1234`) y usar la sección "Laboratorios".
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin@utn.ac.cr` / `admin1234`) y usar la sección "Laboratorios".
 
 **Notas de deployment**
 
@@ -204,30 +204,35 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 
 #### Pruebas unitarias automatizadas de HU1
 
-Se realizaron **17 pruebas unitarias** del servicio de autenticación `backend/src/services/authService.js` utilizando **Jest 30.5.2**. Las pruebas siguen el patrón **AAA** (Arrange, Act, Assert) y utilizan mocks de Jest para aislar las dependencias `usuarioRepository`, `bcryptjs` y `jsonwebtoken`.
+Se realizaron **21 pruebas unitarias** cubriendo los dos componentes de HU1: el servicio de autenticación `backend/src/services/authService.js` (17 pruebas) y el controlador `backend/src/controllers/authController.js` (4 pruebas). Ambas suites utilizan **Jest 30.5.2**, siguen el patrón **AAA** (Arrange, Act, Assert) y aíslan sus dependencias mediante mocks: `usuarioRepository`, `bcryptjs` y `jsonwebtoken` para el servicio, y `authService` para el controlador.
 
-Las pruebas se organizaron en cuatro grupos:
+**Archivos de prueba:** `backend/tests/authService.test.js` y `backend/tests/authController.test.js`.
 
+**Servicio de autenticación (17 pruebas):**
 - **4 pruebas positivas (P01–P04):** inicio de sesión con credenciales válidas, identificación de roles, generación y verificación de tokens JWT.
-- **6 pruebas negativas (N01–N06):** campos vacíos, usuario inexistente, contraseña incorrecta y tokens inválidos o expirados.
+- **6 pruebas negativas (N01–N06):** campos vacíos, correo inexistente, contraseña incorrecta y tokens inválidos o expirados.
 - **3 pruebas de excepción (E01–E03):** errores simulados del repositorio de usuarios, de `bcrypt.compare` y de `jwt.sign`.
-- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un usuario recibido como objeto.
+- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un correo recibido como objeto.
 
-**Resultados de las pruebas:** se ejecutaron **17 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (una suite aprobada).
+**Controlador de autenticación (4 pruebas):**
+- **1 prueba positiva:** login exitoso, respuesta 200 con usuario y token.
+- **2 pruebas negativas:** credenciales incorrectas (401), campos incompletos (401).
+- **1 prueba de excepción:** error inesperado del servicio (500).
 
-**Cobertura de código:** en una ejecución de cobertura anterior, `authService.js` obtuvo **100 % de sentencias, ramas, funciones y líneas**. Ese reporte se generó cuando había 13 pruebas; para registrar la cobertura con las 17 pruebas actuales debe ejecutarse nuevamente el comando correspondiente. Estas métricas se refieren exclusivamente a `authService.js`, no a todo el backend.
+**Resultados de las pruebas:** se ejecutaron **21 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (2 suites aprobadas).
+
+**Cobertura de código:** tanto `authService.js` como `authController.js` obtuvieron **100 % de sentencias, ramas, funciones y líneas**, superando el mínimo del 70 % exigido por el Taller V. Estas métricas se refieren exclusivamente a estos dos componentes, no a todo el backend.
 
 **Ejecución desde `backend/`:**
 
 ```bash
 npm install
-npm test
-npm run test:coverage:auth
+npm test -- --coverage
 ```
 
-El último comando genera un reporte de cobertura específico del servicio de autenticación. También está disponible `npm run test:coverage` para ejecutar la cobertura con la configuración general de Jest. El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados pueden incorporarse a la Wiki del proyecto.
+El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados se incorporaron a la Wiki del proyecto.
 
-**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada.
+**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. A nivel de controlador, se identificó que los errores se responden con un mensaje genérico (sin logging detallado) y que no existe validación de formato de correo antes de delegar al servicio. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada en ambos niveles.
 
 **Alcance de las pruebas de seguridad:** la prueba S01 no verifica consultas SQL reales, porque la autenticación todavía utiliza datos en memoria; la prueba S02 comprueba el formato de los hashes almacenados, no su validez criptográfica. Asimismo, las pruebas que detectan comportamientos inseguros documentan el estado actual del servicio y no implican que esos riesgos ya se hayan corregido.
 
@@ -274,13 +279,13 @@ Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaL
 
 ## Credenciales de prueba
 
-Definidas en `backend/src/data/usuariosData.js`:
+Definidas en `backend/src/data/usuariosData.js` (el inicio de sesión se realiza con correo electrónico):
 
-| Usuario | Contraseña | Rol |
+| Correo electrónico | Contraseña | Rol |
 |---|---|---|
-| admin | admin1234 | Administrador |
-| juan | juan1234 | Usuario |
-| maria | maria1234 | Usuario |
+| admin@utn.ac.cr | admin1234 | Administrador |
+| juan@utn.ac.cr | juan1234 | Usuario |
+| maria@utn.ac.cr | maria1234 | Usuario |
 
 ## Estructura general
 
@@ -292,13 +297,15 @@ qualitylab/
 │   ├── sql/
 │   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
 │   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
+│   ├── tests/              # Pruebas unitarias (Jest): authService.test.js, authController.test.js
 │   └── src/
 │       ├── config/        # Documentación Swagger + conexión a SQL Server (db.js)
 │       ├── controllers/   # Traducción HTTP <-> servicios
 │       ├── data/          # Datos en memoria (usuarios)
+│       ├── middleware/    # Autenticación y autorización (JWT, roles)
 │       ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
 │       ├── routes/        # Definición de rutas
-│       └── services/      # Reglas de negocio; incluye authService.test.js
+│       └── services/      # Reglas de negocio
 ├── ReservaLab-UTN/        # Frontend (React + Vite)
 │   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
 │   └── src/

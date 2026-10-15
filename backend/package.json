@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "Backend HU1 - Sistema Web de Reservas de Laboratorios (ISW-622)",
   "main": "index.js",
-"scripts": {
-  "start": "node index.js",
-  "dev": "nodemon index.js",
-  "test": "jest --runInBand",
-  "test:coverage": "jest --coverage --runInBand"
-},
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "jest --runInBand",
+    "test:coverage": "jest --coverage --runInBand"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
