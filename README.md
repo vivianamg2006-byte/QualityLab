@@ -7,6 +7,7 @@ Actualmente se implementaron:
 - **HU1: Inicio de sesión**
 - **HU2: Visualizar laboratorios**
 - **HU3: Consultar disponibilidad de un laboratorio**
+- **HU4: Registrar una reserva**
 
 ## Arquitectura general
 
@@ -39,7 +40,8 @@ Actualmente se implementaron:
 **Backend:** endpoint `POST /api/auth/login`, organizado en capas (`routes` → `controllers` → `services` → `repositories` → `data`). Las contraseñas de los usuarios de ejemplo están definidas en `backend/src/data/usuariosData.js`.
 
 **Frontend:**
-- `src/components/Login.jsx`: formulario de correo electrónico/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
+
+- `src/components/Login.jsx`: formulario de usuario/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
 - `src/components/Dashboard.jsx`: pantalla posterior al login, muestra el nombre y rol del usuario autenticado, y permite cerrar sesión.
 - `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda el usuario autenticado con `id`, `usuario` y `rol`, y el token JWT en una clave separada).
 
@@ -92,6 +94,47 @@ Actualmente se implementaron:
 
 ---
 
+## HU4 — Registrar una reserva
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend consume correctamente `POST /api/reservas`. |
+| Datos de la reserva | El usuario indica laboratorio, fecha, hora de inicio y hora de finalización. |
+| Responsable | El responsable de la reserva es siempre el usuario autenticado (se toma del token, no del formulario). |
+| Campos obligatorios | Todos los campos deben completarse; si falta alguno se muestra un mensaje y no se envía la reserva. |
+| Validación de horas | La hora final debe ser posterior a la hora inicial (se valida en frontend y en backend). |
+| Confirmación | El sistema muestra una confirmación cuando la reserva se registra correctamente. |
+| Persistencia | La reserva se almacena en SQL Server (tabla `Reservas`, estado `Activa`, con su responsable). |
+| Manejo de errores | El frontend muestra los errores del backend y los de conexión sin romperse. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #4. |
+
+### Implementación
+
+**Backend:** endpoint `POST /api/reservas` (protegido con `requireAuth`) con cuerpo `{ laboratorioId, fecha, horaInicio, horaFin }`. Responde `201` con la reserva creada (`id`, laboratorio, fecha, horas, `estado: "Activa"`, `responsable`); `400` si faltan campos, el formato es inválido, la hora final no es posterior a la inicial o el laboratorio está fuera de servicio; `401` sin sesión; `404` si el laboratorio no existe. Ver la arquitectura en las *Notas de la solución — HU4*. Documentado en Swagger (`/api-docs`).
+
+**Frontend:** `src/components/ReservaForm.jsx` muestra el laboratorio y el responsable (solo lectura) y los campos fecha, hora de inicio y hora de finalización. Valida campos vacíos y hora final posterior a la inicial, envía la reserva mediante `src/services/reservaService.js` y muestra la confirmación con el número de reserva. Se abre desde `Disponibilidad.jsx` con el botón "Continuar con la reserva".
+
+### Notas de la solución — HU4 (arquitectura del registro de reservas)
+
+HU4 sigue la misma arquitectura por capas del resto del backend; cada capa tiene una única responsabilidad:
+
+```
+ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /api/reservas
+                                                               │ requireAuth (JWT)
+                                                   reservaRoutes ► reservaController ► reservaService ► reservaRepository ► SQL Server
+                                                                                              └────────► laboratorioRepository
+```
+
+- **Ruta** (`routes/reservaRoutes.js`): define `POST /api/reservas` y su documentación Swagger. Se monta en `app.js` detrás de `requireAuth`, por lo que sin token válido responde 401 (RNF1).
+- **Controlador** (`controllers/reservaController.js`): solo traduce HTTP ↔ servicio (201 al registrar; 400/401/404 según el tipo de error; 500 ante fallos inesperados).
+- **Servicio** (`services/reservaService.js`): contiene las reglas de negocio de HU4 (campos obligatorios, formato, hora final posterior a la inicial, laboratorio existente y habilitado) y asigna como responsable al **usuario autenticado** tomado del token (`req.usuario`), ignorando cualquier "responsable" enviado en el cuerpo. No depende de Express, por lo que se prueba con Jest.
+- **Repositorio** (`repositories/reservaRepository.js`): se agregó `crear()` que hace el `INSERT` en la tabla `Reservas` (estado inicial `Activa`) con consultas parametrizadas. Es el mismo repositorio que HU5/HU6 reutilizan para consultar reservas existentes.
+- **Persistencia**: la tabla `Reservas` ganó la columna `Responsable` (`backend/sql/schema.sql`; el script también la agrega a bases ya creadas).
+- **Frontend**: `components/ReservaForm.jsx` (formulario) y `services/reservaService.js` (consumo del API). El formulario se abre desde "Continuar con la reserva" de la pantalla de disponibilidad (HU3), prellenado con la fecha y el horario consultados.
+- **Alcance**: HU4 no valida el horario permitido (HU5) ni detecta traslapes entre reservas (HU6); esas reglas se agregan en sus historias de usuario.
+
 ---
 
 ## RNF1 — Seguridad de autenticación
@@ -117,7 +160,7 @@ Actualmente se implementaron:
 
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
-| Login con contraseña correcta | Correo electrónico y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
+| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
 | Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
 | Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
 | Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
@@ -176,7 +219,7 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
 2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
 3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
-4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin@utn.ac.cr` / `admin1234`) y usar la sección "Laboratorios".
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `admin1234`) y usar la sección "Laboratorios".
 
 **Notas de deployment**
 
@@ -204,35 +247,30 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 
 #### Pruebas unitarias automatizadas de HU1
 
-Se realizaron **21 pruebas unitarias** cubriendo los dos componentes de HU1: el servicio de autenticación `backend/src/services/authService.js` (17 pruebas) y el controlador `backend/src/controllers/authController.js` (4 pruebas). Ambas suites utilizan **Jest 30.5.2**, siguen el patrón **AAA** (Arrange, Act, Assert) y aíslan sus dependencias mediante mocks: `usuarioRepository`, `bcryptjs` y `jsonwebtoken` para el servicio, y `authService` para el controlador.
+Se realizaron **17 pruebas unitarias** del servicio de autenticación `backend/src/services/authService.js` utilizando **Jest 30.5.2**. Las pruebas siguen el patrón **AAA** (Arrange, Act, Assert) y utilizan mocks de Jest para aislar las dependencias `usuarioRepository`, `bcryptjs` y `jsonwebtoken`.
 
-**Archivos de prueba:** `backend/tests/authService.test.js` y `backend/tests/authController.test.js`.
+Las pruebas se organizaron en cuatro grupos:
 
-**Servicio de autenticación (17 pruebas):**
 - **4 pruebas positivas (P01–P04):** inicio de sesión con credenciales válidas, identificación de roles, generación y verificación de tokens JWT.
-- **6 pruebas negativas (N01–N06):** campos vacíos, correo inexistente, contraseña incorrecta y tokens inválidos o expirados.
+- **6 pruebas negativas (N01–N06):** campos vacíos, usuario inexistente, contraseña incorrecta y tokens inválidos o expirados.
 - **3 pruebas de excepción (E01–E03):** errores simulados del repositorio de usuarios, de `bcrypt.compare` y de `jwt.sign`.
-- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un correo recibido como objeto.
+- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un usuario recibido como objeto.
 
-**Controlador de autenticación (4 pruebas):**
-- **1 prueba positiva:** login exitoso, respuesta 200 con usuario y token.
-- **2 pruebas negativas:** credenciales incorrectas (401), campos incompletos (401).
-- **1 prueba de excepción:** error inesperado del servicio (500).
+**Resultados de las pruebas:** se ejecutaron **17 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (una suite aprobada).
 
-**Resultados de las pruebas:** se ejecutaron **21 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (2 suites aprobadas).
-
-**Cobertura de código:** tanto `authService.js` como `authController.js` obtuvieron **100 % de sentencias, ramas, funciones y líneas**, superando el mínimo del 70 % exigido por el Taller V. Estas métricas se refieren exclusivamente a estos dos componentes, no a todo el backend.
+**Cobertura de código:** en una ejecución de cobertura anterior, `authService.js` obtuvo **100 % de sentencias, ramas, funciones y líneas**. Ese reporte se generó cuando había 13 pruebas; para registrar la cobertura con las 17 pruebas actuales debe ejecutarse nuevamente el comando correspondiente. Estas métricas se refieren exclusivamente a `authService.js`, no a todo el backend.
 
 **Ejecución desde `backend/`:**
 
 ```bash
 npm install
-npm test -- --coverage
+npm test
+npm run test:coverage:auth
 ```
 
-El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados se incorporaron a la Wiki del proyecto.
+El último comando genera un reporte de cobertura específico del servicio de autenticación. También está disponible `npm run test:coverage` para ejecutar la cobertura con la configuración general de Jest. El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados pueden incorporarse a la Wiki del proyecto.
 
-**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. A nivel de controlador, se identificó que los errores se responden con un mensaje genérico (sin logging detallado) y que no existe validación de formato de correo antes de delegar al servicio. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada en ambos niveles.
+**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada.
 
 **Alcance de las pruebas de seguridad:** la prueba S01 no verifica consultas SQL reales, porque la autenticación todavía utiliza datos en memoria; la prueba S02 comprueba el formato de los hashes almacenados, no su validez criptográfica. Asimismo, las pruebas que detectan comportamientos inseguros documentan el estado actual del servicio y no implican que esos riesgos ya se hayan corregido.
 
@@ -268,9 +306,33 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 
 ---
 
+### Pruebas de HU4
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Registrar reserva válida | Laboratorio habilitado, fecha, 08:00–10:00, usuario autenticado | Responde 201, guarda la reserva con estado "Activa" y el frontend muestra la confirmación. |
+| Responsable = usuario autenticado | Reserva hecha por `juan`; el cuerpo trae `responsable: "admin"` | La reserva queda con responsable `juan`; se ignora el valor enviado. |
+| Campo vacío (laboratorio, fecha, hora inicio u hora fin) | Cualquiera de los campos sin completar | Responde 400 (backend) / el formulario muestra el mensaje y no envía (frontend); no se crea la reserva. |
+| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza: "La hora final debe ser posterior a la hora inicial." |
+| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza con el mismo mensaje. |
+| Formato inválido | Fecha `2026-02-31`, `20/10/2026` u hora `25:00` | Responde 400 por formato inválido. |
+| Laboratorio inexistente | `laboratorioId` que no existe | Responde 404 "Laboratorio no encontrado." |
+| Laboratorio fuera de servicio | Reserva sobre un laboratorio "Fuera de servicio" | Responde 400 y no se crea la reserva. |
+| Sin sesión | `POST /api/reservas` sin token | Responde 401. |
+| Error de base de datos | Falla el INSERT en SQL Server | Responde 500 con mensaje genérico; el servidor no se cae. |
+| Backend no disponible | Servidor apagado al registrar | El frontend muestra un mensaje de error sin romperse. |
+| Confirmación visible | Registro exitoso | Se muestra "Reserva confirmada" con laboratorio, fecha, horario, responsable y número de reserva. |
+
+#### Pruebas unitarias automatizadas de HU4
+
+`backend/src/services/reservaService.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **19 pruebas** — 3 positivas (P01–P03), 12 negativas (N01–N08, algunas parametrizadas) y 2 de excepción (E01–E02). Se ejecutan con `npm test` desde `backend/` junto con las 17 de HU1: **36 pruebas, todas aprobadas**.
+
+---
+
 ## Limitaciones conocidas
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
+- HU4 registra la reserva sin verificar traslapes con otras reservas ni el horario permitido: esas reglas corresponden a HU5 y HU6. Mientras tanto, la consulta de disponibilidad (HU3) es la que advierte al usuario de un conflicto.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
 ## Gestión del proyecto
@@ -279,13 +341,13 @@ Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaL
 
 ## Credenciales de prueba
 
-Definidas en `backend/src/data/usuariosData.js` (el inicio de sesión se realiza con correo electrónico):
+Definidas en `backend/src/data/usuariosData.js`:
 
-| Correo electrónico | Contraseña | Rol |
+| Usuario | Contraseña | Rol |
 |---|---|---|
-| admin@utn.ac.cr | admin1234 | Administrador |
-| juan@utn.ac.cr | juan1234 | Usuario |
-| maria@utn.ac.cr | maria1234 | Usuario |
+| admin | admin1234 | Administrador |
+| juan | juan1234 | Usuario |
+| maria | maria1234 | Usuario |
 
 ## Estructura general
 
@@ -297,21 +359,19 @@ qualitylab/
 │   ├── sql/
 │   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
 │   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
-│   ├── tests/              # Pruebas unitarias (Jest): authService.test.js, authController.test.js
 │   └── src/
 │       ├── config/        # Documentación Swagger + conexión a SQL Server (db.js)
 │       ├── controllers/   # Traducción HTTP <-> servicios
 │       ├── data/          # Datos en memoria (usuarios)
-│       ├── middleware/    # Autenticación y autorización (JWT, roles)
 │       ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
 │       ├── routes/        # Definición de rutas
-│       └── services/      # Reglas de negocio
+│       └── services/      # Reglas de negocio; incluye authService.test.js
 ├── ReservaLab-UTN/        # Frontend (React + Vite)
 │   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
 │   └── src/
 │       ├── assets/
-│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad
-│       ├── services/      # authService.js y laboratorioService.js
+│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad, ReservaForm
+│       ├── services/      # authService.js, laboratorioService.js y reservaService.js
 │       ├── App.jsx
 │       ├── App.css
 │       ├── index.css

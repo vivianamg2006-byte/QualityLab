@@ -22,6 +22,32 @@ async function buscarActivasPorLaboratorioYFecha(laboratorioId, fecha) {
   return resultado.recordset;
 }
 
+// HU4: registra una reserva nueva en SQL Server. Siempre queda en estado 'Activa'.
+// "responsable" es el usuario autenticado (viene del token, nunca del cuerpo de la petición).
+async function crear({ laboratorioId, fecha, horaInicio, horaFin, responsable }) {
+  const pool = await getPool();
+  const resultado = await pool
+    .request()
+    .input('laboratorioId', sql.Int, Number(laboratorioId))
+    .input('fecha', sql.Date, fecha)
+    .input('horaInicio', sql.VarChar(5), horaInicio)
+    .input('horaFin', sql.VarChar(5), horaFin)
+    .input('responsable', sql.NVarChar(50), responsable)
+    .query(
+      `INSERT INTO Reservas (LaboratorioId, Fecha, HoraInicio, HoraFin, Estado, Responsable)
+       OUTPUT INSERTED.Id AS id,
+              INSERTED.LaboratorioId AS laboratorioId,
+              CONVERT(varchar(10), INSERTED.Fecha, 23) AS fecha,
+              CONVERT(varchar(5), INSERTED.HoraInicio, 108) AS horaInicio,
+              CONVERT(varchar(5), INSERTED.HoraFin, 108) AS horaFin,
+              INSERTED.Estado AS estado,
+              INSERTED.Responsable AS responsable
+       VALUES (@laboratorioId, @fecha, @horaInicio, @horaFin, 'Activa', @responsable)`
+    );
+  return resultado.recordset[0];
+}
+
 module.exports = {
   buscarActivasPorLaboratorioYFecha,
+  crear,
 };

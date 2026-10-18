@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { registrarReserva } from '../services/reservaService'
+import { obtenerSesion } from '../services/authService'
+
+// HU-4: formulario para registrar una reserva.
+// Los datos llegan prellenados desde la consulta de disponibilidad (HU-3), pero se pueden corregir.
+function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegistrada }) {
+  const usuario = obtenerSesion()
+
+  const [fecha, setFecha] = useState(valoresIniciales?.fecha ?? '')
+  const [horaInicio, setHoraInicio] = useState(valoresIniciales?.horaInicio ?? '')
+  const [horaFin, setHoraFin] = useState(valoresIniciales?.horaFin ?? '')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const [reserva, setReserva] = useState(null)
+
+  async function manejarSubmit(evento) {
+    evento.preventDefault()
+    setError('')
+
+    // Todos los campos son obligatorios.
+    if (!fecha || !horaInicio || !horaFin) {
+      setError('Todos los campos son obligatorios: fecha, hora de inicio y hora de finalización.')
+      return
+    }
+    // La hora final debe ser posterior a la inicial.
+    if (horaFin <= horaInicio) {
+      setError('La hora final debe ser posterior a la hora inicial.')
+      return
+    }
+
+    setEnviando(true)
+    const respuesta = await registrarReserva({
+      laboratorioId: laboratorio.id,
+      fecha,
+      horaInicio,
+      horaFin,
+    })
+    setEnviando(false)
+
+    if (respuesta.exito) {
+      setReserva(respuesta.reserva)
+      if (onReservaRegistrada) onReservaRegistrada(respuesta.reserva)
+    } else {
+      setError(respuesta.mensaje)
+    }
+  }
+
+  // Confirmación de la reserva registrada correctamente.
+  if (reserva) {
+    return (
+      <div className="labs-mensaje labs-mensaje-ok" role="status">
+        <p className="labs-resultado">Reserva confirmada</p>
+        <p>
+          {laboratorio.nombre} — {fecha} de {horaInicio} a {horaFin}.
+        </p>
+        <p>
+          Responsable: {usuario?.usuario ?? '—'}. Número de reserva: {reserva.id}.
+        </p>
+        <button type="button" className="labs-boton" onClick={onCancelar}>
+          Volver a laboratorios
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form className="labs-form" onSubmit={manejarSubmit} noValidate aria-label="Registrar reserva">
+      <label className="labs-campo">
+        Laboratorio
+        <input type="text" value={laboratorio.nombre} readOnly />
+      </label>
+      <label className="labs-campo">
+        Responsable
+        <input type="text" value={usuario?.usuario ?? ''} readOnly />
+      </label>
+      <label className="labs-campo">
+        Fecha
+        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      </label>
+      <label className="labs-campo">
+        Hora de inicio
+        <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+      </label>
+      <label className="labs-campo">
+        Hora de finalización
+        <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} />
+      </label>
+
+      <button type="submit" className="labs-boton" disabled={enviando}>
+        {enviando ? 'Registrando...' : 'Registrar reserva'}
+      </button>
+      <button type="button" className="labs-enlace" onClick={onCancelar} disabled={enviando}>
+        Cancelar
+      </button>
+
+      {error && (
+        <p className="labs-mensaje labs-mensaje-error" role="alert" style={{ flexBasis: '100%' }}>
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+export default ReservaForm

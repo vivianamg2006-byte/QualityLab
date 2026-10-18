@@ -1,0 +1,32 @@
+const reservaService = require('../services/reservaService');
+
+// El controlador solo traduce HTTP <-> servicio (igual que laboratorioController.js).
+const CODIGOS_HTTP = {
+  NO_AUTENTICADO: 401,
+  VALIDACION: 400,
+  NO_ENCONTRADO: 404,
+  FUERA_DE_SERVICIO: 400,
+};
+
+async function registrar(req, res) {
+  try {
+    const resultado = await reservaService.registrar(req.body, req.usuario);
+
+    if (!resultado.exito) {
+      return res
+        .status(CODIGOS_HTTP[resultado.tipo] || 400)
+        .json({ mensaje: resultado.mensaje });
+    }
+
+    return res
+      .status(201)
+      .json({ mensaje: resultado.mensaje, reserva: resultado.reserva });
+  } catch (err) {
+    console.error('Error al registrar la reserva:', err.message);
+    return res.status(500).json({ mensaje: 'Error al registrar la reserva.' });
+  }
+}
+
+module.exports = {
+  registrar,
+};

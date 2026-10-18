@@ -1,0 +1,97 @@
+const laboratorioRepository = require('../repositories/laboratorioRepository');
+const reservaRepository = require('../repositories/reservaRepository');
+
+// Reglas de negocio de HU4 - Registrar una reserva.
+// Sigue el mismo patrón que disponibilidadService: no depende de Express y
+// devuelve { exito, mensaje, tipo } para que el controlador elija el código HTTP.
+//
+// Alcance de HU4: campos obligatorios, hora final posterior a la inicial,
+// responsable = usuario autenticado y confirmación. La validación del horario
+// permitido (HU5) y la detección de conflictos (HU6) se agregan en sus propias historias.
+
+const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const FORMATO_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function aMinutos(hora) {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function fechaValida(fecha) {
+  if (!FORMATO_FECHA.test(fecha)) return false;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const f = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    f.getUTCFullYear() === anio &&
+    f.getUTCMonth() === mes - 1 &&
+    f.getUTCDate() === dia
+  );
+}
+
+function error(tipo, mensaje) {
+  return { exito: false, tipo, mensaje };
+}
+
+// usuarioAutenticado: datos del token ({ id, usuario, rol }) que pone requireAuth en req.usuario.
+async function registrar(datos, usuarioAutenticado) {
+  const { laboratorioId, fecha, horaInicio, horaFin } = datos || {};
+
+  if (!usuarioAutenticado || !usuarioAutenticado.usuario) {
+    return error('NO_AUTENTICADO', 'Debe iniciar sesión para registrar una reserva.');
+  }
+
+  if (!laboratorioId || !fecha || !horaInicio || !horaFin) {
+    return error(
+      'VALIDACION',
+      'Todos los campos son obligatorios: laboratorio, fecha, hora de inicio y hora de finalización.'
+    );
+  }
+
+  if (
+    !fechaValida(fecha) ||
+    !FORMATO_HORA.test(horaInicio) ||
+    !FORMATO_HORA.test(horaFin)
+  ) {
+    return error(
+      'VALIDACION',
+      'La fecha (AAAA-MM-DD) o las horas (HH:MM) tienen un formato inválido.'
+    );
+  }
+
+  if (aMinutos(horaFin) <= aMinutos(horaInicio)) {
+    return error('VALIDACION', 'La hora final debe ser posterior a la hora inicial.');
+  }
+
+  const laboratorio = await laboratorioRepository.buscarPorId(laboratorioId);
+
+  if (!laboratorio) {
+    return error('NO_ENCONTRADO', 'Laboratorio no encontrado.');
+  }
+
+  if (laboratorio.estado !== 'Habilitado') {
+    return error(
+      'FUERA_DE_SERVICIO',
+      'El laboratorio está fuera de servicio y no se puede reservar.'
+    );
+  }
+
+  // El responsable SIEMPRE es el usuario autenticado; se ignora cualquier
+  // "responsable" que venga en el cuerpo de la petición.
+  const reserva = await reservaRepository.crear({
+    laboratorioId: laboratorio.id,
+    fecha,
+    horaInicio,
+    horaFin,
+    responsable: usuarioAutenticado.usuario,
+  });
+
+  return {
+    exito: true,
+    mensaje: 'Reserva registrada correctamente.',
+    reserva: { ...reserva, laboratorio: laboratorio.nombre },
+  };
+}
+
+module.exports = {
+  registrar,
+};

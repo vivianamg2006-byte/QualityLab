@@ -30,8 +30,16 @@ BEGIN
         Fecha DATE NOT NULL,
         HoraInicio TIME NOT NULL,
         HoraFin TIME NOT NULL,
-        Estado NVARCHAR(20) NOT NULL CHECK (Estado IN ('Activa', 'Cancelada'))
+        Estado NVARCHAR(20) NOT NULL CHECK (Estado IN ('Activa', 'Cancelada')),
+        Responsable NVARCHAR(50) NULL
     );
+END
+GO
+
+-- HU4: bases creadas antes de este sprint no tienen la columna Responsable.
+IF COL_LENGTH('Reservas', 'Responsable') IS NULL
+BEGIN
+    ALTER TABLE Reservas ADD Responsable NVARCHAR(50) NULL;
 END
 GO
 

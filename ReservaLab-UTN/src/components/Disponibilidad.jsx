@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { consultarDisponibilidad } from '../services/laboratorioService'
+import ReservaForm from './ReservaForm'
 
 function Disponibilidad({ laboratorio, onVolver }) {
   const [fecha, setFecha] = useState('')
@@ -125,11 +126,15 @@ function Disponibilidad({ laboratorio, onVolver }) {
           )}
 
           {reservaIniciada && (
-            <p>
-              Reserva iniciada para {laboratorio.nombre} el {resultado.fecha} de{' '}
-              {resultado.horaInicio} a {resultado.horaFin}. La confirmación de la
-              reserva se habilitará en el siguiente sprint.
-            </p>
+            <ReservaForm
+              laboratorio={laboratorio}
+              valoresIniciales={{
+                fecha: resultado.fecha,
+                horaInicio: resultado.horaInicio,
+                horaFin: resultado.horaFin,
+              }}
+              onCancelar={onVolver}
+            />
           )}
         </div>
       )}
