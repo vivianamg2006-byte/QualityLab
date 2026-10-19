@@ -29,6 +29,29 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       return
     }
 
+    
+    // HU-5: la fecha no puede ser anterior a hoy.
+    const hoy = new Date().toISOString().slice(0, 10)
+    if (fecha < hoy) {
+      setError('No se pueden registrar reservas en fechas anteriores a la fecha actual.')
+      return
+    }
+
+    // HU-5: horario permitido del laboratorio (7:00 a 21:00).
+    if (horaInicio < '07:00' || horaFin > '21:00') {
+      setError('El laboratorio solo puede reservarse entre las 07:00 y las 21:00.')
+      return
+    }
+
+    // HU-5: duración máxima de 4 horas.
+    const [hIni, mIni] = horaInicio.split(':').map(Number)
+    const [hFin, mFin] = horaFin.split(':').map(Number)
+    const duracionMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni)
+    if (duracionMinutos > 240) {
+      setError('Una reserva no puede superar la duración máxima de 4 horas.')
+      return
+    }
+
     setEnviando(true)
     const respuesta = await registrarReserva({
       laboratorioId: laboratorio.id,

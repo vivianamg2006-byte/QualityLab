@@ -1,5 +1,6 @@
 const laboratorioRepository = require('../repositories/laboratorioRepository');
 const reservaRepository = require('../repositories/reservaRepository');
+const horarioService = require('./horarioService');
 
 // Reglas de negocio de HU4 - Registrar una reserva.
 // Sigue el mismo patrón que disponibilidadService: no depende de Express y
@@ -60,6 +61,12 @@ async function registrar(datos, usuarioAutenticado) {
 
   if (aMinutos(horaFin) <= aMinutos(horaInicio)) {
     return error('VALIDACION', 'La hora final debe ser posterior a la hora inicial.');
+  }
+
+  
+  const validacionHorario = horarioService.validarHorarioReserva({ fecha, horaInicio, horaFin });
+  if (!validacionHorario.valido) {
+    return error('VALIDACION', validacionHorario.mensaje);
   }
 
   const laboratorio = await laboratorioRepository.buscarPorId(laboratorioId);
