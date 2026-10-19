@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
 function Dashboard({ usuario, onLogout }) {
   const esAdministrador = usuario.rol === 'Administrador'
+  const [verDetalleLab, setVerDetalleLab] = useState(false)
 
   function manejarCerrarSesion() {
     cerrarSesion()
@@ -37,64 +39,68 @@ function Dashboard({ usuario, onLogout }) {
       </header>
 
       <div className="dashboard-body">
-        <section className="dashboard-hero">
-          <div className="dashboard-hero-info">
-            <p className="dashboard-hero-eyebrow">Bienvenido de nuevo</p>
-            <h2 className="dashboard-welcome">{usuario.usuario}</h2>
-            <span className="role-badge">{usuario.rol}</span>
-            <p className="dashboard-hero-text">
-              Sistema de Reservas de Laboratorios de la Universidad Técnica
-              Nacional.
-            </p>
-          </div>
-          <div className="dashboard-hero-emblem" aria-hidden="true">
-            <img src={logoUTN} alt="" />
-          </div>
-        </section>
+        {!verDetalleLab && (
+          <>
+            <section className="dashboard-hero">
+              <div className="dashboard-hero-info">
+                <p className="dashboard-hero-eyebrow">Bienvenido de nuevo</p>
+                <h2 className="dashboard-welcome">{usuario.usuario}</h2>
+                <span className="role-badge">{usuario.rol}</span>
+                <p className="dashboard-hero-text">
+                  Sistema de Reservas de Laboratorios de la Universidad Técnica
+                  Nacional.
+                </p>
+              </div>
+              <div className="dashboard-hero-emblem" aria-hidden="true">
+                <img src={logoUTN} alt="" />
+              </div>
+            </section>
 
-        <section className="dashboard-grid" aria-label="Información de la sesión">
-          <article className="dashboard-card">
-            <div className="dashboard-card-icon">
-              <IconoModulo />
-            </div>
-            <h3 className="dashboard-card-title">
-              {esAdministrador ? 'Panel de administración' : 'Panel de usuario'}
-            </h3>
-            <p className="dashboard-card-text">
-              {esAdministrador
-                ? 'Las funcionalidades administrativas serán implementadas en próximos sprints.'
-                : 'Las funcionalidades de reservas estarán disponibles en próximos sprints.'}
-            </p>
-            <span className="dashboard-tag">Próximamente</span>
-          </article>
+            <section className="dashboard-grid" aria-label="Información de la sesión">
+              <article className="dashboard-card">
+                <div className="dashboard-card-icon">
+                  <IconoModulo />
+                </div>
+                <h3 className="dashboard-card-title">
+                  {esAdministrador ? 'Panel de administración' : 'Panel de usuario'}
+                </h3>
+                <p className="dashboard-card-text">
+                  {esAdministrador
+                    ? 'Las funcionalidades administrativas serán implementadas en próximos sprints.'
+                    : 'Las funcionalidades de reservas estarán disponibles en próximos sprints.'}
+                </p>
+                <span className="dashboard-tag">Próximamente</span>
+              </article>
 
-          <article className="dashboard-card">
-            <div className="dashboard-card-icon">
-              <IconoSesion />
-            </div>
-            <h3 className="dashboard-card-title">Tu sesión</h3>
-            <dl className="dashboard-list">
-              <div className="dashboard-list-row">
-                <dt>Usuario</dt>
-                <dd>{usuario.usuario}</dd>
-              </div>
-              <div className="dashboard-list-row">
-                <dt>Rol</dt>
-                <dd>{usuario.rol}</dd>
-              </div>
-              <div className="dashboard-list-row">
-                <dt>ID de usuario</dt>
-                <dd>{usuario.id ?? '—'}</dd>
-              </div>
-              <div className="dashboard-list-row">
-                <dt>Estado</dt>
-                <dd className="dashboard-status">Activa</dd>
-              </div>
-            </dl>
-          </article>
-        </section>
+              <article className="dashboard-card">
+                <div className="dashboard-card-icon">
+                  <IconoSesion />
+                </div>
+                <h3 className="dashboard-card-title">Tu sesión</h3>
+                <dl className="dashboard-list">
+                  <div className="dashboard-list-row">
+                    <dt>Usuario</dt>
+                    <dd>{usuario.usuario}</dd>
+                  </div>
+                  <div className="dashboard-list-row">
+                    <dt>Rol</dt>
+                    <dd>{usuario.rol}</dd>
+                  </div>
+                  <div className="dashboard-list-row">
+                    <dt>ID de usuario</dt>
+                    <dd>{usuario.id ?? '—'}</dd>
+                  </div>
+                  <div className="dashboard-list-row">
+                    <dt>Estado</dt>
+                    <dd className="dashboard-status">Activa</dd>
+                  </div>
+                </dl>
+              </article>
+            </section>
+          </>
+        )}
 
-        <Laboratorios />
+        <Laboratorios onDetalleCambio={setVerDetalleLab} />
       </div>
     </main>
   )

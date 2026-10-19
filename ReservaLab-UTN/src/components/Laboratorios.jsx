@@ -5,7 +5,7 @@ import './Laboratorios.css'
 
 const FILTROS_VACIOS = { estado: '', ubicacion: '' }
 
-function Laboratorios() {
+function Laboratorios({ onDetalleCambio }) {
   const [laboratorios, setLaboratorios] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -59,7 +59,10 @@ function Laboratorios() {
     return (
       <Disponibilidad
         laboratorio={seleccionado}
-        onVolver={() => setSeleccionado(null)}
+        onVolver={() => {
+          setSeleccionado(null)
+          if (onDetalleCambio) onDetalleCambio(false)
+        }}
       />
     )
   }
@@ -141,7 +144,10 @@ function Laboratorios() {
                 <button
                   type="button"
                   className="labs-boton"
-                  onClick={() => setSeleccionado(lab)}
+                  onClick={() => {
+                    setSeleccionado(lab)
+                    if (onDetalleCambio) onDetalleCambio(true)
+                  }}
                 >
                   Seleccionar
                 </button>

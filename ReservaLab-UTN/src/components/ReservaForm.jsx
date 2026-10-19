@@ -4,7 +4,7 @@ import { obtenerSesion } from '../services/authService'
 
 // HU-4: formulario para registrar una reserva.
 // Los datos llegan prellenados desde la consulta de disponibilidad (HU-3), pero se pueden corregir.
-function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegistrada }) {
+function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegistrada, onFinalizar }) {
   const usuario = obtenerSesion()
 
   const [fecha, setFecha] = useState(valoresIniciales?.fecha ?? '')
@@ -80,7 +80,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
         <p>
           Responsable: {usuario?.usuario ?? '—'}. Número de reserva: {reserva.id}.
         </p>
-        <button type="button" className="labs-boton" onClick={onCancelar}>
+        <button type="button" className="labs-boton" onClick={onFinalizar}>
           Volver a laboratorios
         </button>
       </div>

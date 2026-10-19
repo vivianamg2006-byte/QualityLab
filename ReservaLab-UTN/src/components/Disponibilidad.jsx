@@ -10,6 +10,7 @@ function Disponibilidad({ laboratorio, onVolver }) {
   const [error, setError] = useState('')
   const [resultado, setResultado] = useState(null)
   const [reservaIniciada, setReservaIniciada] = useState(false)
+  const [reservaConfirmada, setReservaConfirmada] = useState(false)
 
   const fueraDeServicio = laboratorio.estado !== 'Habilitado'
 
@@ -60,9 +61,11 @@ function Disponibilidad({ laboratorio, onVolver }) {
 
   return (
     <section className="labs" aria-labelledby="disp-titulo">
-      <button type="button" className="labs-enlace" onClick={onVolver}>
-        Volver a laboratorios
-      </button>
+      {!reservaConfirmada && (
+        <button type="button" className="labs-enlace" onClick={onVolver}>
+          Volver a laboratorios
+        </button>
+      )}
 
       <h2 id="disp-titulo" className="labs-titulo">
         Disponibilidad: {laboratorio.nombre}
@@ -77,66 +80,72 @@ function Disponibilidad({ laboratorio, onVolver }) {
         </p>
       )}
 
-      <form className="labs-form" onSubmit={manejarSubmit} noValidate>
-        <label className="labs-campo">
-          Fecha
-          <input type="date" value={fecha} onChange={cambiar(setFecha)} />
-        </label>
-        <label className="labs-campo">
-          Hora inicial
-          <input type="time" value={horaInicio} onChange={cambiar(setHoraInicio)} />
-        </label>
-        <label className="labs-campo">
-          Hora final
-          <input type="time" value={horaFin} onChange={cambiar(setHoraFin)} />
-        </label>
-        <button type="submit" className="labs-boton" disabled={consultando}>
-          {consultando ? 'Consultando...' : 'Consultar disponibilidad'}
-        </button>
-      </form>
+      {!reservaIniciada && (
+        <>
+          <form className="labs-form" onSubmit={manejarSubmit} noValidate>
+            <label className="labs-campo">
+              Fecha
+              <input type="date" value={fecha} onChange={cambiar(setFecha)} />
+            </label>
+            <label className="labs-campo">
+              Hora inicial
+              <input type="time" value={horaInicio} onChange={cambiar(setHoraInicio)} />
+            </label>
+            <label className="labs-campo">
+              Hora final
+              <input type="time" value={horaFin} onChange={cambiar(setHoraFin)} />
+            </label>
+            <button type="submit" className="labs-boton" disabled={consultando}>
+              {consultando ? 'Consultando...' : 'Consultar disponibilidad'}
+            </button>
+          </form>
 
-      {error && (
-        <p className="labs-mensaje labs-mensaje-error" role="alert">{error}</p>
+          {error && (
+            <p className="labs-mensaje labs-mensaje-error" role="alert">{error}</p>
+          )}
+
+          {resultado && (
+            <div
+              className={`labs-mensaje ${resultado.disponible ? 'labs-mensaje-ok' : 'labs-mensaje-error'}`}
+              role="status"
+            >
+              <p className="labs-resultado">
+                {resultado.disponible ? 'Disponible' : 'No disponible'}
+              </p>
+              <p>
+                {resultado.disponible
+                  ? `El laboratorio está libre el ${resultado.fecha} de ${resultado.horaInicio} a ${resultado.horaFin}.`
+                  : resultado.motivo === 'FUERA_DE_SERVICIO'
+                    ? 'El laboratorio está fuera de servicio, por lo que no se puede reservar.'
+                    : `El laboratorio ya tiene una reserva el ${resultado.fecha} que coincide con el horario de ${resultado.horaInicio} a ${resultado.horaFin}. Pruebe con otro horario.`}
+              </p>
+
+              {puedeReservar && (
+                <button
+                  type="button"
+                  className="labs-boton"
+                  onClick={() => setReservaIniciada(true)}
+                >
+                  Continuar con la reserva
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
 
-      {resultado && (
-        <div
-          className={`labs-mensaje ${resultado.disponible ? 'labs-mensaje-ok' : 'labs-mensaje-error'}`}
-          role="status"
-        >
-          <p className="labs-resultado">
-            {resultado.disponible ? 'Disponible' : 'No disponible'}
-          </p>
-          <p>
-            {resultado.disponible
-              ? `El laboratorio está libre el ${resultado.fecha} de ${resultado.horaInicio} a ${resultado.horaFin}.`
-              : resultado.motivo === 'FUERA_DE_SERVICIO'
-                ? 'El laboratorio está fuera de servicio, por lo que no se puede reservar.'
-                : `El laboratorio ya tiene una reserva el ${resultado.fecha} que coincide con el horario de ${resultado.horaInicio} a ${resultado.horaFin}. Pruebe con otro horario.`}
-          </p>
-
-          {puedeReservar && !reservaIniciada && (
-            <button
-              type="button"
-              className="labs-boton"
-              onClick={() => setReservaIniciada(true)}
-            >
-              Continuar con la reserva
-            </button>
-          )}
-
-          {reservaIniciada && (
-            <ReservaForm
-              laboratorio={laboratorio}
-              valoresIniciales={{
-                fecha: resultado.fecha,
-                horaInicio: resultado.horaInicio,
-                horaFin: resultado.horaFin,
-              }}
-              onCancelar={onVolver}
-            />
-          )}
-        </div>
+      {reservaIniciada && (
+        <ReservaForm
+          laboratorio={laboratorio}
+          valoresIniciales={{
+            fecha: resultado.fecha,
+            horaInicio: resultado.horaInicio,
+            horaFin: resultado.horaFin,
+          }}
+          onCancelar={() => setReservaIniciada(false)}
+          onReservaRegistrada={() => setReservaConfirmada(true)}
+          onFinalizar={onVolver}
+        />
       )}
     </section>
   )
