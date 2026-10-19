@@ -8,6 +8,7 @@ Actualmente se implementaron:
 - **HU2: Visualizar laboratorios**
 - **HU3: Consultar disponibilidad de un laboratorio**
 - **HU4: Registrar una reserva**
+- **HU5: Validar horario de reserva**
 
 ## Arquitectura general
 
@@ -134,6 +135,30 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 - **Persistencia**: la tabla `Reservas` ganó la columna `Responsable` (`backend/sql/schema.sql`; el script también la agrega a bases ya creadas).
 - **Frontend**: `components/ReservaForm.jsx` (formulario) y `services/reservaService.js` (consumo del API). El formulario se abre desde "Continuar con la reserva" de la pantalla de disponibilidad (HU3), prellenado con la fecha y el horario consultados.
 - **Alcance**: HU4 no valida el horario permitido (HU5) ni detecta traslapes entre reservas (HU6); esas reglas se agregan en sus historias de usuario.
+
+---
+
+## HU5 — Validar horario de reserva
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Hora inicial menor a la final | La hora inicial debe ser menor que la hora final (regla ya validada desde HU4). |
+| Fecha no anterior a hoy | No se permiten reservas en fechas anteriores a la fecha actual. |
+| Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–21:00). |
+| Duración máxima | Una reserva no puede superar la duración máxima de 4 horas. |
+| Mensajes de rechazo | Si alguna regla no se cumple, el sistema rechaza la reserva e informa al usuario la razón específica. |
+| Validación en frontend y backend | El frontend valida de forma anticipada, para una respuesta inmediata; el backend valida de forma autoritativa, ya que es la validación que realmente protege los datos. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #5. |
+
+### Implementación
+
+**Backend:** `backend/src/services/horarioService.js`, un módulo puro sin dependencias de Express ni de otros servicios, lo que permite probarlo de forma aislada. Define el horario de funcionamiento (`07:00`–`21:00`) y la duración máxima (4 horas = 240 minutos) como constantes, y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`. Se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
+
+**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend.
+
+**Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
 
 ---
 
@@ -329,10 +354,24 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 
 ---
 
+### Pruebas de HU5
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." |
+| Hora de inicio antes de apertura | Ej. 06:00–08:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 21:00." |
+| Hora de fin después de cierre | Ej. 20:00–22:00 | Rechaza con el mismo mensaje de horario permitido. |
+| Duración mayor a 4 horas | Ej. 08:00–13:00 (5 horas) | Rechaza: "Una reserva no puede superar la duración máxima de 4 horas." |
+| Reserva válida dentro de todos los límites | Fecha futura, 08:00–12:00 (4 horas exactas) | La reserva se registra correctamente (201) y se muestra la confirmación. |
+| Validación anticipada en el frontend | Cualquiera de los casos anteriores | El mensaje de error aparece de inmediato en `ReservaForm.jsx`, sin esperar la respuesta del backend. |
+
+---
+
 ## Limitaciones conocidas
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
-- HU4 registra la reserva sin verificar traslapes con otras reservas ni el horario permitido: esas reglas corresponden a HU5 y HU6. Mientras tanto, la consulta de disponibilidad (HU3) es la que advierte al usuario de un conflicto.
+- HU4/HU5 registran la reserva validando el horario de funcionamiento, pero aún no verifican traslapes con otras reservas: esa regla corresponde a HU6. Mientras tanto, la consulta de disponibilidad (HU3) es la que advierte al usuario de un conflicto.
+- El horario de funcionamiento (07:00–21:00) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
 ## Gestión del proyecto
