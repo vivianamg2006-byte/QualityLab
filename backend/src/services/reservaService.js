@@ -1,6 +1,7 @@
 const laboratorioRepository = require('../repositories/laboratorioRepository');
 const reservaRepository = require('../repositories/reservaRepository');
 const horarioService = require('./horarioService');
+const conflictoReservaService = require('./conflictoReservaService');
 
 // Reglas de negocio de HU4 - Registrar una reserva.
 // Sigue el mismo patrón que disponibilidadService: no depende de Express y
@@ -80,6 +81,16 @@ async function registrar(datos, usuarioAutenticado) {
       'FUERA_DE_SERVICIO',
       'El laboratorio está fuera de servicio y no se puede reservar.'
     );
+  }
+
+  const conflicto = await conflictoReservaService.verificar({
+    laboratorioId: laboratorio.id,
+    fecha,
+    horaInicio,
+    horaFin,
+  });
+  if (conflicto.hayConflicto) {
+    return error('CONFLICTO', conflicto.mensaje);
   }
 
   // El responsable SIEMPRE es el usuario autenticado; se ignora cualquier

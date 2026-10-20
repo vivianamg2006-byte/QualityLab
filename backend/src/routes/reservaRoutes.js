@@ -68,6 +68,8 @@ const router = express.Router();
  *         description: Sin sesión o token inválido/expirado
  *       404:
  *         description: Laboratorio no encontrado
+ *       409:
+ *         description: El laboratorio ya tiene una reserva activa que se traslapa con ese horario (HU6)
  */
 router.post('/', reservaController.registrar);
 

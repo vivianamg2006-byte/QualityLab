@@ -12,11 +12,13 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
   const [horaFin, setHoraFin] = useState(valoresIniciales?.horaFin ?? '')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
+  const [conflicto, setConflicto] = useState(false)
   const [reserva, setReserva] = useState(null)
 
   async function manejarSubmit(evento) {
     evento.preventDefault()
     setError('')
+    setConflicto(false)
 
     // Todos los campos son obligatorios.
     if (!fecha || !horaInicio || !horaFin) {
@@ -66,6 +68,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       if (onReservaRegistrada) onReservaRegistrada(respuesta.reserva)
     } else {
       setError(respuesta.mensaje)
+      setConflicto(Boolean(respuesta.conflicto))
     }
   }
 
@@ -118,9 +121,10 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       </button>
 
       {error && (
-        <p className="labs-mensaje labs-mensaje-error" role="alert" style={{ flexBasis: '100%' }}>
-          {error}
-        </p>
+        <div className="labs-mensaje labs-mensaje-error" role="alert" style={{ flexBasis: '100%' }}>
+          {conflicto && <p className="labs-resultado">Horario no disponible</p>}
+          <p>{error}</p>
+        </div>
       )}
     </form>
   )
