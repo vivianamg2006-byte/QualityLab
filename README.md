@@ -9,6 +9,7 @@ Actualmente se implementaron:
 - **HU3: Consultar disponibilidad de un laboratorio**
 - **HU4: Registrar una reserva**
 - **HU5: Validar horario de reserva**
+- **HU6: Evitar conflictos entre reservas**
 
 ## Arquitectura general
 
@@ -162,6 +163,32 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ---
 
+## HU6 — Evitar conflictos entre reservas
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Detección de traslapes | El sistema rechaza una reserva si se traslapa con otra reserva activa del mismo laboratorio en la misma fecha. |
+| Horarios contiguos | Una reserva que empieza justo cuando termina otra (por ejemplo 10:00–12:00 y 12:00–14:00) no se considera conflicto. |
+| Reservas canceladas | Las reservas con estado "Cancelada" no generan conflicto. |
+| Respuesta del backend | Ante un conflicto, `POST /api/reservas` responde `409 Conflict` con un mensaje que indica el horario ocupado, y no se guarda la reserva. |
+| Mensaje en la interfaz | El formulario de reserva muestra "Horario no disponible" y el mensaje del backend, y permite cambiar el horario sin perder los datos. |
+| Pruebas | Las pruebas unitarias de HU6 se ejecutan con `npm test` y todas aprueban. |
+| Repositorio | El código está subido a GitLab con commits que referencian el PBI #7. |
+
+### Implementación
+
+**Backend:** `backend/src/services/conflictoReservaService.js` expone `verificar({ laboratorioId, fecha, horaInicio, horaFin })`. Consulta las reservas activas del laboratorio en esa fecha mediante `reservaRepository.buscarActivasPorLaboratorioYFecha()` (el mismo repositorio de HU4; las canceladas se excluyen en la consulta SQL) y busca una que se traslape con la nueva. Dos horarios se traslapan cuando `inicioA < finB` y `inicioB < finA`. Si encuentra una, devuelve `{ hayConflicto: true, mensaje, reservaEnConflicto }`.
+
+Se integra en `reservaService.registrar()` (HU4) después de validar el horario (HU5) y el laboratorio, y antes del `INSERT`. Si hay conflicto devuelve el error de tipo `CONFLICTO`, que `reservaController.js` traduce a **409**. Documentado en Swagger.
+
+**Frontend:** `services/reservaService.js` marca la respuesta con `conflicto: true` cuando el backend responde 409, y `components/ReservaForm.jsx` muestra el título "Horario no disponible" con el mensaje del backend (por ejemplo, *"El laboratorio ya está reservado de 10:00 a 12:00 en esa fecha. Elija otro horario."*). El formulario conserva los datos para que el usuario cambie el horario.
+
+**Diseño:** la detección de conflictos vive en un servicio propio con una sola responsabilidad (cohesión) y solo depende del repositorio de reservas (bajo acoplamiento). Por eso se prueba de forma aislada con un mock del repositorio, sin SQL Server.
+
+---
+
 ## RNF1 — Seguridad de autenticación
 
 ### Definición de hecho
@@ -182,6 +209,19 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 - **Frontend:** `authService.js` guarda y expone el token; `laboratorioService.js` lo envía en cada petición y, si el backend responde 401, cierra la sesión local y solicita volver a iniciar sesión.
 
 ### Pruebas
+
+### Resumen de pruebas automatizadas
+
+| Archivo | Componente | Pruebas |
+|---|---|---|
+| `backend/tests/authService.test.js` | Servicio de autenticación (HU1) | 17 |
+| `backend/tests/authController.test.js` | Controlador de autenticación (HU1) | 4 |
+| `backend/src/services/reservaService.test.js` | Registro de reservas (HU4 y HU5) | 19 |
+| `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
+| `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
+| **Total** | | **57** |
+
+Todas se ejecutan con `npm test` desde `backend/` y aprueban.
 
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
@@ -244,13 +284,23 @@ Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
 1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
 2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
 3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
-4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin` / `admin1234`) y usar la sección "Laboratorios".
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin@utn.ac.cr` / `admin1234`) y usar la sección "Laboratorios" para consultar disponibilidad y registrar una reserva.
 
 **Notas de deployment**
 
 - Para producción: `npm run build` en `ReservaLab-UTN/` genera la carpeta `dist/`, que se puede servir con cualquier servidor estático.
 - Definir `VITE_API_URL` con la URL pública del backend antes de compilar, porque Vite incluye esa variable en el build.
 - El backend ya tiene CORS habilitado; en producción conviene restringirlo al dominio del frontend.
+- En producción el backend se inicia con `npm start` (sin nodemon). Las variables `DB_*`, `JWT_SECRET` y `PORT` se configuran en el servidor y nunca se suben al repositorio.
+- Antes de publicar una versión, ejecutar `npm test` en `backend/` y `npm run build` en `ReservaLab-UTN/`; ambos deben terminar sin errores.
+
+**Pruebas automatizadas**
+
+```bash
+cd backend
+npm test                 # todas las pruebas unitarias
+npm run test:coverage    # pruebas con reporte de cobertura (backend/coverage/lcov-report/index.html)
+```
 
 ---
 
@@ -367,10 +417,40 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 
 ---
 
+### Pruebas de HU6
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Mismo horario | Ya existe 10:00–12:00; se reserva 10:00–12:00 el mismo laboratorio y fecha | Responde 409 y no se guarda la reserva. |
+| Traslape al inicio | Se reserva 09:00–11:00 | Responde 409. |
+| Traslape al final | Se reserva 11:00–13:00 | Responde 409. |
+| Reserva dentro de otra | Se reserva 10:30–11:30 | Responde 409. |
+| Reserva que cubre a otra | Se reserva 09:00–13:00 | Responde 409. |
+| Horario contiguo antes | Se reserva 08:00–10:00 | Se registra (201). |
+| Horario contiguo después | Se reserva 12:00–14:00 | Se registra (201). |
+| Otro laboratorio | Mismo horario en otro laboratorio | Se registra (201). |
+| Otra fecha | Mismo horario y laboratorio en otra fecha | Se registra (201). |
+| Reserva cancelada | El horario solo tiene una reserva "Cancelada" | Se registra (201). |
+| Mensaje en la interfaz | Cualquier conflicto | El formulario muestra "Horario no disponible" y el horario ocupado. |
+| Error de base de datos | SQL Server no disponible al verificar | Responde 500 con mensaje genérico; el servidor no se cae. |
+
+#### Pruebas unitarias automatizadas de HU6
+
+`backend/tests/conflictoReservaService.test.js` y `backend/tests/reservaConflicto.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **17 pruebas**.
+
+- **6 positivas (C-P01–C-P06):** sin reservas, horarios contiguos antes y después, horario distinto, consulta del laboratorio y fecha correctos, y repositorio sin datos.
+- **7 negativas (C-N01–C-N04, una parametrizada con 4 casos):** mismo horario, traslape al inicio, al final, dentro y cubriendo la reserva existente, varias reservas en el día y mensaje con el horario ocupado.
+- **1 de excepción (C-E01):** base de datos no disponible.
+- **3 de integración del flujo (C-I01–C-I03):** el registro no guarda si hay conflicto, sí guarda si el horario es contiguo, y el controlador responde 409 con el mensaje.
+
+Cobertura de `conflictoReservaService.js`: **100 %** en sentencias, ramas, funciones y líneas.
+
+---
+
 ## Limitaciones conocidas
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
-- HU4/HU5 registran la reserva validando el horario de funcionamiento, pero aún no verifican traslapes con otras reservas: esa regla corresponde a HU6. Mientras tanto, la consulta de disponibilidad (HU3) es la que advierte al usuario de un conflicto.
+- HU6 verifica los conflictos antes de guardar, pero si dos usuarios envían el mismo horario en el mismo instante, ambas solicitudes podrían pasar la verificación. Para evitarlo por completo se recomienda una transacción con bloqueo o una restricción en la base de datos en un próximo sprint.
 - El horario de funcionamiento (07:00–21:00) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
@@ -382,11 +462,11 @@ Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaL
 
 Definidas en `backend/src/data/usuariosData.js`:
 
-| Usuario | Contraseña | Rol |
+| Correo electrónico | Contraseña | Rol |
 |---|---|---|
-| admin | admin1234 | Administrador |
-| juan | juan1234 | Usuario |
-| maria | maria1234 | Usuario |
+| admin@utn.ac.cr | admin1234 | Administrador |
+| juan@utn.ac.cr | juan1234 | Usuario |
+| maria@utn.ac.cr | maria1234 | Usuario |
 
 ## Estructura general
 
