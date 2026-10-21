@@ -6,6 +6,7 @@ const CODIGOS_HTTP = {
   VALIDACION: 400,
   NO_ENCONTRADO: 404,
   FUERA_DE_SERVICIO: 400,
+  CONFLICTO: 409,
 };
 
 async function registrar(req, res) {

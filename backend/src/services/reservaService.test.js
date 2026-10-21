@@ -18,9 +18,15 @@ const laboratorioHabilitado = {
 
 const laboratorioFuera = { ...laboratorioHabilitado, id: 3, estado: 'Fuera de servicio' };
 
+function fechaFutura() {
+  const fecha = new Date();
+  fecha.setUTCDate(fecha.getUTCDate() + 7);
+  return fecha.toISOString().slice(0, 10);
+}
+
 const datosValidos = {
   laboratorioId: 1,
-  fecha: '2026-10-20',
+  fecha: fechaFutura(),
   horaInicio: '08:00',
   horaFin: '10:00',
 };

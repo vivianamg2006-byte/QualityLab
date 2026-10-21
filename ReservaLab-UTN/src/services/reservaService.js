@@ -44,6 +44,7 @@ export async function registrarReserva({ laboratorioId, fecha, horaInicio, horaF
     return {
       exito: false,
       mensaje: datos.mensaje || 'No se pudo registrar la reserva.',
+      conflicto: respuesta.status === 409,
     }
   } catch {
     return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
