@@ -447,6 +447,47 @@ Cobertura de `conflictoReservaService.js`: **100 %** en sentencias, ramas, funci
 
 ---
 
+### Pruebas de integración (Testcontainers)
+
+Verifican la interacción real entre la lógica de negocio, la capa de persistencia y una base de datos relacional, sin mocks ni estructuras en memoria para la base de datos.
+
+| Aspecto | Detalle |
+|---|---|
+| Tecnología de base de datos | SQL Server 2022 (imagen `mcr.microsoft.com/mssql/server:2022-latest`) ejecutado en un contenedor Docker temporal. |
+| Paquete de Testcontainers | `testcontainers` (npm, `GenericContainer`), el equivalente en Node.js de `Testcontainers.MsSql`. |
+| Ubicación | `backend/tests/Integration/` (fixture `testcontainersSetup.js` y archivos `*.integration.test.js`). |
+| Aislamiento | Cada archivo de pruebas levanta su propio contenedor y lo elimina al terminar. No usa `.env` ni ninguna base compartida entre integrantes. |
+
+**Fixture y Reset/Seed** (`testcontainersSetup.js`, compartido por HU-4, HU-5 y HU-6):
+
+- `iniciarContenedor()` (en `beforeAll`) levanta SQL Server, crea la base `QualityLabDB`, aplica `backend/sql/schema.sql` y apunta las variables `DB_*` de la aplicación al contenedor, de modo que los repositorios reales usan esa base.
+- `resetYSeed()` (en `beforeEach`) borra `Reservas` y `Laboratorios`, reinicia los identificadores y vuelve a cargar los datos semilla de `schema.sql`. Así cada prueba parte de un estado conocido y no depende del orden de ejecución ni de lo que dejó otra prueba.
+- `detenerContenedor()` (en `afterAll`) cierra las conexiones y elimina el contenedor.
+- `obtenerPool()` permite consultar directamente la tabla para verificar lo persistido.
+
+**Relación entre pruebas e historias de usuario:**
+
+| Prueba | Archivo | Historia / regla que valida |
+|---|---|---|
+| I-HU4-01 - Reserva válida persistida | `hu4-registrar-reserva.integration.test.js` | HU-4: al registrar una reserva válida, queda en la tabla `Reservas` con estado `Activa` y el responsable es el usuario autenticado. |
+| I-HU4-02 - `POST /api/reservas` | `hu4-registrar-reserva.integration.test.js` | HU-4: la API responde 201 con la confirmación; el responsable sale del token y se ignora el enviado en el cuerpo. |
+
+**Cómo ejecutarlas:**
+
+1. Requisito: **Docker Desktop** instalado y en ejecución (la primera vez descarga la imagen de SQL Server).
+2. Desde `backend/`:
+
+```bash
+npm install
+npm run test:integration   # pruebas de integración (requieren Docker)
+npm test                   # pruebas unitarias (no requieren Docker)
+npm run test:all           # unitarias + integración
+```
+
+Las pruebas de integración se ejecutaron 3 veces seguidas con el mismo resultado.
+
+---
+
 ## Limitaciones conocidas
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.

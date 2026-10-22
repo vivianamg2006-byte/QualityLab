@@ -1,9 +1,11 @@
-
-
 const { GenericContainer, Wait } = require('testcontainers');
 const sql = require('mssql');
 const fs = require('node:fs');
 const path = require('node:path');
+
+// Fixture compartido de pruebas de integración (HU-4, HU-5 y HU-6).
+// Los módulos de la aplicación se importan DESPUÉS de iniciarContenedor(),
+// porque src/config/db.js lee las variables DB_* al cargarse.
 
 let contenedor;
 let pool;
@@ -11,8 +13,6 @@ let pool;
 const password = 'QualityLab_Test2026!';
 const database = 'QualityLabDB';
 
-// Aprovecha el esquema y los datos semilla de tu proyecto.
-// La base se crea por separado y la conexión ya apunta a ella.
 const lotesEsquema = fs
   .readFileSync(path.join(__dirname, '../../sql/schema.sql'), 'utf8')
   .split(/^\s*GO\s*$/gim)
@@ -28,24 +28,47 @@ async function aplicarEsquema() {
   }
 }
 
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+async function conectarConReintentos(config, intentos = 10) {
+  let ultimoError;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      return await new sql.ConnectionPool(config).connect();
+    } catch (error) {
+      ultimoError = error;
+      await esperar(3000);
+    }
+  }
+  throw ultimoError;
+}
+
+function configurarEntornoDeLaApp(config) {
+  process.env.DB_SERVER = String(config.server);
+  process.env.DB_PORT = String(config.port);
+  process.env.DB_NAME = database;
+  process.env.DB_USER = config.user;
+  process.env.DB_PASSWORD = config.password;
+  process.env.DB_ENCRYPT = 'false';
+  process.env.DB_TRUST_CERT = 'true';
+}
+
 async function iniciarContenedor() {
   let conexionInicial;
 
   try {
     contenedor = await new GenericContainer(
-  'mcr.microsoft.com/mssql/server:2022-latest'
-)
-  .withEnvironment({
-    ACCEPT_EULA: 'Y',
-    MSSQL_SA_PASSWORD: password,
-    MSSQL_PID: 'Developer',
-  })
-  .withExposedPorts(1433)
-  .withWaitStrategy(
-    Wait.forLogMessage(/Recovery is complete\./)
-  )
-  .withStartupTimeout(180000)
-  .start();
+      'mcr.microsoft.com/mssql/server:2022-latest'
+    )
+      .withEnvironment({
+        ACCEPT_EULA: 'Y',
+        MSSQL_SA_PASSWORD: password,
+        MSSQL_PID: 'Developer',
+      })
+      .withExposedPorts(1433)
+      .withWaitStrategy(Wait.forLogMessage(/Recovery is complete\./))
+      .withStartupTimeout(180000)
+      .start();
 
     const config = {
       server: contenedor.getHost(),
@@ -60,24 +83,17 @@ async function iniciarContenedor() {
       requestTimeout: 30000,
     };
 
-    conexionInicial = await new sql.ConnectionPool({
-      ...config,
-      database: 'master',
-    }).connect();
+    conexionInicial = await conectarConReintentos({ ...config, database: 'master' });
 
-    await conexionInicial.request().query(
-      `CREATE DATABASE [${database}]`
-    );
+    await conexionInicial.request().query(`CREATE DATABASE [${database}]`);
 
     await conexionInicial.close();
     conexionInicial = null;
 
-    pool = await new sql.ConnectionPool({
-      ...config,
-      database,
-    }).connect();
+    pool = await conectarConReintentos({ ...config, database });
 
     await aplicarEsquema();
+    configurarEntornoDeLaApp(config);
     return pool;
   } catch (error) {
     try {
@@ -107,6 +123,12 @@ async function resetYSeed() {
 
 async function detenerContenedor() {
   try {
+    try {
+      const { cerrarPool } = require('../../src/config/db');
+      await cerrarPool();
+    } catch {
+      // nada que cerrar
+    }
     if (pool) await pool.close();
   } finally {
     pool = undefined;

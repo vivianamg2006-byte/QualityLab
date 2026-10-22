@@ -35,4 +35,18 @@ function getPool() {
   return poolPromise;
 }
 
-module.exports = { sql, getPool };
+// Cierra el pool compartido (cierre ordenado del servidor y de las pruebas de integración).
+// No abre una conexión si todavía no existe una.
+async function cerrarPool() {
+  if (!poolPromise) return;
+  const pendiente = poolPromise;
+  poolPromise = null;
+  try {
+    const pool = await pendiente;
+    await pool.close();
+  } catch {
+    // si la conexión nunca se estableció no hay nada que cerrar
+  }
+}
+
+module.exports = { sql, getPool, cerrarPool };

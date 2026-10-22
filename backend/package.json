@@ -6,8 +6,11 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "jest --runInBand",
-    "test:coverage": "jest --coverage --runInBand"
+    "test": "jest --runInBand --testPathIgnorePatterns=Integration",
+    "test:unit": "jest --runInBand --testPathIgnorePatterns=Integration",
+    "test:integration": "jest --runInBand --testPathPatterns=Integration",
+    "test:all": "jest --runInBand",
+    "test:coverage": "jest --coverage --runInBand --testPathIgnorePatterns=Integration"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
