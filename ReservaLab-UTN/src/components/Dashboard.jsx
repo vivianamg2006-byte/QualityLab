@@ -1,45 +1,116 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
+import ThemeToggle from './ThemeToggle'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
 function Dashboard({ usuario, onLogout }) {
   const esAdministrador = usuario.rol === 'Administrador'
+  const [seccion, setSeccion] = useState('inicio')
   const [verDetalleLab, setVerDetalleLab] = useState(false)
+  const laboratoriosRef = useRef(null)
 
   function manejarCerrarSesion() {
     cerrarSesion()
     onLogout()
   }
 
+  function mostrarSeccion(destino) {
+    setSeccion(destino)
+    document.getElementById('contenido-principal')?.focus()
+  }
+
   return (
-    <main className="dashboard-page">
+    <div className="dashboard-page">
+      <a className="skip-link" href="#contenido-principal">
+        Saltar al contenido principal
+      </a>
       <header className="dashboard-header">
-        <div className="dashboard-brand">
-          <div className="dashboard-brand-logo">
-            <img
-              src={logoUTN}
-              alt="Logo de la Universidad Técnica Nacional"
-            />
+        <div className="dashboard-header-inner">
+          <div className="dashboard-brand">
+            <div className="dashboard-brand-logo">
+              <img
+                src={logoUTN}
+                alt="Logo de la Universidad Técnica Nacional"
+              />
+            </div>
+            <div className="dashboard-brand-text">
+              <h1 className="brand-name">QualityLab</h1>
+              <p className="brand-subtitle">Reservas de Laboratorios</p>
+            </div>
           </div>
-          <div className="dashboard-brand-text">
-            <h1 className="brand-name">QualityLab</h1>
-            <p className="brand-subtitle">Reservas de Laboratorios</p>
+
+          <nav className="main-nav" aria-label="Navegación principal">
+            <ul>
+              <li>
+                <button
+                  type="button"
+                  aria-current={seccion === 'inicio' ? 'page' : undefined}
+                  onClick={() => mostrarSeccion('inicio')}
+                >
+                  <IconoInicio />
+                  <span>Inicio</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  aria-current={seccion === 'laboratorios' ? 'page' : undefined}
+                  onClick={() => mostrarSeccion('laboratorios')}
+                >
+                  <IconoLaboratorio />
+                  <span>Laboratorios</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+
+          <div className="dashboard-actions">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="logout-button"
+              onClick={manejarCerrarSesion}
+              aria-label="Cerrar sesión"
+            >
+              <IconoSalir />
+              <span>Cerrar sesión</span>
+            </button>
           </div>
         </div>
-
-        <button
-          type="button"
-          className="logout-button"
-          onClick={manejarCerrarSesion}
-        >
-          <IconoSalir />
-          Cerrar sesión
-        </button>
       </header>
 
-      <div className="dashboard-body">
-        {!verDetalleLab && (
+      <main className="dashboard-body" id="contenido-principal" tabIndex="-1">
+        <nav className="breadcrumb" aria-label="Ruta de navegación">
+          <ol>
+            <li aria-current={seccion === 'inicio' ? 'page' : undefined}>
+              {seccion === 'inicio'
+                ? 'Inicio'
+                : <button type="button" onClick={() => mostrarSeccion('inicio')}>Inicio</button>}
+            </li>
+            {seccion === 'laboratorios' && (
+              <li aria-current={verDetalleLab ? undefined : 'page'}>
+                {verDetalleLab
+                  ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        laboratoriosRef.current?.volverALista()
+                        document.getElementById('contenido-principal')?.focus()
+                      }}
+                    >
+                      Laboratorios
+                    </button>
+                  )
+                  : 'Laboratorios'}
+              </li>
+            )}
+            {seccion === 'laboratorios' && verDetalleLab && (
+              <li aria-current="page">Disponibilidad</li>
+            )}
+          </ol>
+        </nav>
+        {seccion === 'inicio' && (
           <>
             <section className="dashboard-hero">
               <div className="dashboard-hero-info">
@@ -100,9 +171,27 @@ function Dashboard({ usuario, onLogout }) {
           </>
         )}
 
-        <Laboratorios onDetalleCambio={setVerDetalleLab} />
-      </div>
-    </main>
+        <div className="dashboard-labs-view" hidden={seccion !== 'laboratorios'}>
+          <Laboratorios ref={laboratoriosRef} onDetalleCambio={setVerDetalleLab} />
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function IconoInicio() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
+    </svg>
+  )
+}
+
+function IconoLaboratorio() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 3h6M10 3v7l-6 9a1.5 1.5 0 0 0 1.25 2h13.5A1.5 1.5 0 0 0 20 19l-6-9V3M7 16h10" />
+    </svg>
   )
 }
 

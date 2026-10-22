@@ -64,8 +64,8 @@
 }
 
 .labs-estado-ok {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .labs-estado-off {
@@ -77,7 +77,7 @@
   padding: 0.65rem 1.3rem;
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #102f6b 0%, #123f91 100%);
   color: #fff;
   font: inherit;
   font-weight: 600;
@@ -104,28 +104,51 @@
 }
 
 .labs-boton:focus-visible,
-.labs-enlace:focus-visible,
+.labs-accion-secundaria:focus-visible,
+.labs-volver:focus-visible,
 .labs-campo input:focus-visible,
 .labs-campo select:focus-visible {
-  outline: 3px solid #f2b705;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.labs-enlace {
-  padding: 0;
-  margin-bottom: 1rem;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
+.labs-accion-secundaria,
+.labs-volver {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
+  font-weight: 700;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.labs-enlace:hover {
-  color: var(--color-primary-dark);
+.labs-accion-secundaria:hover:not(:disabled),
+.labs-volver:hover {
+  background: var(--color-surface-soft);
+  border-color: var(--color-primary);
+}
+
+.labs-accion-secundaria:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.labs-volver {
+  margin-bottom: 1.25rem;
+}
+
+.labs-volver svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 
 .labs-form {
@@ -159,7 +182,8 @@
 .labs-campo input,
 .labs-campo select {
   padding: 0.6rem 0.7rem;
-  background: #f8fafc;
+  color: var(--color-text);
+  background: var(--color-surface-soft);
   border: 1.5px solid var(--color-border);
   border-radius: 8px;
   font: inherit;
@@ -198,9 +222,9 @@
 }
 
 .labs-mensaje-ok {
-  background: #dcfce7;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
 }
 
 .labs-mensaje-error {

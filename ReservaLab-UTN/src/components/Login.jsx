@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { iniciarSesion } from '../services/authService'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
+import ThemeToggle from './ThemeToggle'
 
 function Login({ onLogin }) {
   const [correo, setCorreo] = useState('')
@@ -48,6 +49,7 @@ function Login({ onLogin }) {
 
   return (
     <main className="login-page">
+      <ThemeToggle className="login-theme-toggle" />
       <div className="login-shell">
         <aside className="login-visual">
           <div className="login-visual-top">

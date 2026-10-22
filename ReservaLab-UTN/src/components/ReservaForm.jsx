@@ -116,7 +116,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       <button type="submit" className="labs-boton" disabled={enviando}>
         {enviando ? 'Registrando...' : 'Registrar reserva'}
       </button>
-      <button type="button" className="labs-enlace" onClick={onCancelar} disabled={enviando}>
+      <button type="button" className="labs-accion-secundaria" onClick={onCancelar} disabled={enviando}>
         Cancelar
       </button>
 

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useImperativeHandle, useState } from 'react'
 import { obtenerLaboratorios } from '../services/laboratorioService'
 import Disponibilidad from './Disponibilidad'
 import './Laboratorios.css'
 
 const FILTROS_VACIOS = { estado: '', ubicacion: '' }
 
-function Laboratorios({ onDetalleCambio }) {
+function Laboratorios({ onDetalleCambio, ref }) {
   const [laboratorios, setLaboratorios] = useState([])
+  const [edificiosDisponibles, setEdificiosDisponibles] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [seleccionado, setSeleccionado] = useState(null)
@@ -16,12 +17,27 @@ function Laboratorios({ onDetalleCambio }) {
 
   const hayFiltros = Boolean(filtros.estado || filtros.ubicacion)
 
+  function volverALista() {
+    setSeleccionado(null)
+    if (onDetalleCambio) onDetalleCambio(false)
+  }
+
+  useImperativeHandle(ref, () => ({ volverALista }))
+
   useEffect(() => {
     let activo = true
     obtenerLaboratorios(filtros).then((resultado) => {
       if (!activo) return
       if (resultado.exito) {
         setLaboratorios(resultado.laboratorios)
+        const edificiosEncontrados = resultado.laboratorios
+          .map((lab) => lab.ubicacion?.match(/\bedificio\s+([a-z0-9]+)\b/i)?.[1]?.toUpperCase())
+          .filter(Boolean)
+        setEdificiosDisponibles((anteriores) =>
+          [...new Set([...anteriores, ...edificiosEncontrados])].sort(
+            (a, b) => a.localeCompare(b, 'es', { numeric: true })
+          )
+        )
         setError('')
       } else {
         setError(resultado.mensaje)
@@ -59,16 +75,13 @@ function Laboratorios({ onDetalleCambio }) {
     return (
       <Disponibilidad
         laboratorio={seleccionado}
-        onVolver={() => {
-          setSeleccionado(null)
-          if (onDetalleCambio) onDetalleCambio(false)
-        }}
+        onVolver={volverALista}
       />
     )
   }
 
   return (
-    <section className="labs" aria-labelledby="labs-titulo">
+    <section id="laboratorios" className="labs" aria-labelledby="labs-titulo">
       <h2 id="labs-titulo" className="labs-titulo">Laboratorios</h2>
       <p className="labs-item-detalle">
         Seleccione un laboratorio para consultar su disponibilidad e iniciar una reserva.
@@ -87,17 +100,20 @@ function Laboratorios({ onDetalleCambio }) {
           </select>
         </label>
         <label className="labs-campo">
-          Ubicación
-          <input
-            type="text"
-            placeholder="Ej. Edificio A"
+          Ubicación (edificio)
+          <select
             value={borrador.ubicacion}
             onChange={(e) => setBorrador({ ...borrador, ubicacion: e.target.value })}
-          />
+          >
+            <option value="">Todos los edificios</option>
+            {edificiosDisponibles.map((edificio) => (
+              <option key={edificio} value={`Edificio ${edificio}`}>Edificio {edificio}</option>
+            ))}
+          </select>
         </label>
         <button type="submit" className="labs-boton">Filtrar</button>
         {hayFiltros && (
-          <button type="button" className="labs-enlace" onClick={limpiarFiltros}>
+          <button type="button" className="labs-accion-secundaria" onClick={limpiarFiltros}>
             Quitar filtros
           </button>
         )}

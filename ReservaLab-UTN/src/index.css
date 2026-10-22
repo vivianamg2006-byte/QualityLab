@@ -1,23 +1,49 @@
 :root {
-  --color-primary: #1d4ed8;
-  --color-primary-dark: #1e3a8a;
-  --color-primary-light: #3b82f6;
+  --color-primary: #123f91;
+  --color-primary-dark: #102f6b;
+  --color-primary-light: #1e56b3;
   --color-bg: #f1f5f9;
   --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text: #1e293b;
-  --color-text-muted: #64748b;
-  --color-danger: #b91c1c;
+  --color-surface-soft: #f8fafc;
+  --color-border: #64748b;
+  --color-text: #172033;
+  --color-text-muted: #475569;
+  --color-danger: #991b1b;
   --color-danger-bg: #fef2f2;
-  --color-danger-border: #fecaca;
-  --color-warning: #92400e;
+  --color-danger-border: #dc9797;
+  --color-warning: #78350f;
   --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
-  --color-focus: #2563eb;
+  --color-warning-border: #d6ad3a;
+  --color-success: #14532d;
+  --color-success-bg: #dcfce7;
+  --color-focus: #a64b00;
   --shadow-card: 0 10px 30px rgba(30, 58, 138, 0.12);
-  --shadow-button: 0 6px 16px rgba(29, 78, 216, 0.3);
+  --shadow-button: 0 6px 16px rgba(18, 63, 145, 0.3);
   --radius: 14px;
   --font: 'Segoe UI', system-ui, Roboto, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  --color-primary: #9ec5ff;
+  --color-primary-dark: #c7dcff;
+  --color-primary-light: #7cb0ff;
+  --color-bg: #090f1c;
+  --color-surface: #121c2e;
+  --color-surface-soft: #18243a;
+  --color-border: #71829b;
+  --color-text: #f8fafc;
+  --color-text-muted: #cbd5e1;
+  --color-danger: #ffc2c2;
+  --color-danger-bg: #451a1a;
+  --color-danger-border: #b85c5c;
+  --color-warning: #ffe4a3;
+  --color-warning-bg: #422b0d;
+  --color-warning-border: #b88728;
+  --color-success: #bbf7d0;
+  --color-success-bg: #123c25;
+  --color-focus: #ffd166;
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --shadow-button: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -28,6 +54,10 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -48,12 +78,27 @@ p {
 }
 
 button,
-input {
+input,
+select {
   font-family: inherit;
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

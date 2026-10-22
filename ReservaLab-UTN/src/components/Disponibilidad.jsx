@@ -60,10 +60,13 @@ function Disponibilidad({ laboratorio, onVolver }) {
   const puedeReservar = resultado?.disponible && !fueraDeServicio
 
   return (
-    <section className="labs" aria-labelledby="disp-titulo">
+    <section id="laboratorios" className="labs" aria-labelledby="disp-titulo">
       {!reservaConfirmada && (
-        <button type="button" className="labs-enlace" onClick={onVolver}>
-          Volver a laboratorios
+        <button type="button" className="labs-volver" onClick={onVolver}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5m7 7-7-7 7-7" />
+          </svg>
+          <span>Volver a laboratorios</span>
         </button>
       )}
 
