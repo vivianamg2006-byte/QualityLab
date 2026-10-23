@@ -10,6 +10,23 @@ Actualmente se implementaron:
 - **HU4: Registrar una reserva**
 - **HU5: Validar horario de reserva**
 - **HU6: Evitar conflictos entre reservas**
+- **RNF1: Seguridad de autenticación**
+
+## Tabla de contenido
+
+1. [Arquitectura general](#arquitectura-general)
+2. [Estructura general](#estructura-general)
+3. [Implementación general del proyecto](#implementación-general-del-proyecto)
+4. [Credenciales de prueba](#credenciales-de-prueba)
+5. Historias de usuario: [HU1](#hu1--inicio-de-sesión), [HU2](#hu2--visualizar-laboratorios), [HU3](#hu3--consultar-disponibilidad), [HU4](#hu4--registrar-una-reserva), [HU5](#hu5--validar-horario-de-reserva), [HU6](#hu6--evitar-conflictos-entre-reservas)
+6. [RNF1 — Seguridad de autenticación](#rnf1--seguridad-de-autenticación)
+7. [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario)
+8. [Pruebas unitarias](#pruebas-unitarias)
+9. [Pruebas de integración (Testcontainers)](#pruebas-de-integración-testcontainers)
+10. [Limitaciones conocidas](#limitaciones-conocidas)
+11. [Gestión del proyecto](#gestión-del-proyecto)
+
+---
 
 ## Arquitectura general
 
@@ -19,6 +36,129 @@ Actualmente se implementaron:
 - La comunicación entre frontend y backend se realiza por **HTTP** mediante `fetch`. El frontend no implementa lógica de negocio propia: solo consume el contrato del backend.
 - La separación de responsabilidades entre frontend y backend busca cohesión y bajo acoplamiento, de modo que cada capa pueda mantenerse y probarse de forma independiente.
 - **Persistencia**: los laboratorios y las reservas (HU2/HU3) se almacenan en **SQL Server** (ver `backend/sql/schema.sql`), accedidos mediante el paquete `mssql` a través de un pool de conexiones (`src/config/db.js`). La autenticación (HU1) sigue usando datos en memoria por ahora.
+
+---
+
+## Estructura general
+
+```
+qualitylab/
+├── backend/               # API REST (Node.js + Express)
+│   ├── index.js
+│   ├── package.json       # Scripts de Jest y dependencias del backend
+│   ├── sql/
+│   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
+│   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
+│   ├── src/
+│   │   ├── config/        # Documentación Swagger + conexión a SQL Server (db.js)
+│   │   ├── controllers/   # Traducción HTTP <-> servicios
+│   │   ├── data/          # Datos en memoria (usuarios)
+│   │   ├── middleware/    # requireAuth y requireRole (RNF1)
+│   │   ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
+│   │   ├── routes/        # Definición de rutas
+│   │   └── services/      # Reglas de negocio (auth, laboratorios, disponibilidad, reservas, horario, conflictos)
+│   └── tests/             # Pruebas automatizadas
+│       ├── *.test.js      # Pruebas unitarias (Jest, con mocks)
+│       └── Integration/   # Pruebas de integración (Testcontainers + SQL Server)
+├── ReservaLab-UTN/        # Frontend (React + Vite)
+│   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
+│   └── src/
+│       ├── assets/
+│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad, ReservaForm
+│       ├── services/      # authService.js, laboratorioService.js y reservaService.js
+│       ├── App.jsx
+│       ├── App.css
+│       ├── index.css
+│       └── main.jsx
+├── docs/                  # Documentación técnica y guía de Git del equipo
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Implementación general del proyecto
+
+**Requisitos previos**
+
+- Node.js y npm instalados (entorno probado con Node v24.21.0).
+- SQL Server (local o remoto) con acceso de lectura/escritura.
+- Docker Desktop (solo para ejecutar las pruebas de integración).
+
+**Configuración de la base de datos (SQL Server)**
+
+1. Ejecutar `backend/sql/schema.sql` en su instancia de SQL Server (crea la base `QualityLabDB`, las tablas y los datos de ejemplo).
+2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc. (cada integrante usa su propia instancia local de SQL Server).
+3. Instalar las dependencias del backend con `npm install` (dentro de `backend/`).
+
+**Backend**
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+- Ejecuta en: `http://localhost:3000`
+- Documentación Swagger: `http://localhost:3000/api-docs`
+
+**Frontend**
+
+```bash
+cd ReservaLab-UTN
+npm install
+npm run dev
+```
+
+- Ejecuta en: `http://localhost:5173`
+- Comandos adicionales: `npm run lint` (revisión de código) y `npm run build` (compilación de producción).
+
+**Variables de entorno del frontend**
+
+Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `VITE_API_URL` | URL base del backend | `http://localhost:3000` |
+| `VITE_USAR_MOCK` | `true` para usar datos simulados sin backend | `false` |
+
+**Cómo ejecutar el proyecto completo**
+
+1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
+2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
+3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
+4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin@utn.ac.cr` / `admin1234`) y usar la sección "Laboratorios" para consultar disponibilidad y registrar una reserva.
+
+**Pruebas automatizadas**
+
+```bash
+cd backend
+npm test                 # todas las pruebas unitarias
+npm run test:coverage    # pruebas con reporte de cobertura (backend/coverage/lcov-report/index.html)
+npm run test:integration # pruebas de integración (requieren Docker)
+```
+
+El detalle de cada prueba está en la secciones de [pruebas unitarias](#pruebas-unitarias) y [pruebas de integración](#pruebas-de-integración-testcontainers).
+
+**Notas de deployment**
+
+- Para producción: `npm run build` en `ReservaLab-UTN/` genera la carpeta `dist/`, que se puede servir con cualquier servidor estático.
+- Definir `VITE_API_URL` con la URL pública del backend antes de compilar, porque Vite incluye esa variable en el build.
+- El backend ya tiene CORS habilitado; en producción conviene restringirlo al dominio del frontend.
+- En producción el backend se inicia con `npm start` (sin nodemon). Las variables `DB_*`, `JWT_SECRET` y `PORT` se configuran en el servidor y nunca se suben al repositorio.
+- Antes de publicar una versión, ejecutar `npm test` en `backend/` y `npm run build` en `ReservaLab-UTN/`; ambos deben terminar sin errores.
+
+---
+
+## Credenciales de prueba
+
+Definidas en `backend/src/data/usuariosData.js`:
+
+| Correo electrónico | Contraseña | Rol |
+|---|---|---|
+| admin@utn.ac.cr | admin1234 | Administrador |
+| juan@utn.ac.cr | juan1234 | Usuario |
+| maria@utn.ac.cr | maria1234 | Usuario |
 
 ---
 
@@ -208,103 +348,11 @@ Se integra en `reservaService.registrar()` (HU4) después de validar el horario 
 - **Middleware de protección:** `backend/src/middleware/authMiddleware.js` expone `requireAuth` (verifica el token) y `requireRole` (verifica el rol). `requireAuth` se aplica a todas las rutas bajo `/api/laboratorios` en `app.js`.
 - **Frontend:** `authService.js` guarda y expone el token; `laboratorioService.js` lo envía en cada petición y, si el backend responde 401, cierra la sesión local y solicita volver a iniciar sesión.
 
-### Pruebas
-
-### Resumen de pruebas automatizadas
-
-| Archivo | Componente | Pruebas |
-|---|---|---|
-| `backend/tests/authService.test.js` | Servicio de autenticación (HU1) | 17 |
-| `backend/tests/authController.test.js` | Controlador de autenticación (HU1) | 4 |
-| `backend/src/services/reservaService.test.js` | Registro de reservas (HU4 y HU5) | 19 |
-| `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
-| `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
-| **Total** | | **57** |
-
-Todas se ejecutan con `npm test` desde `backend/` y aprueban.
-
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
-| Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
-| Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
-| Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
-| Acceso con token expirado | Token generado hace más de 2 horas | Responde 401 indicando sesión expirada. |
-| Acceso con token válido | `GET /api/laboratorios` con token de un login reciente | Responde 200 con la lista de laboratorios. |
-| Frontend ante sesión expirada | El backend responde 401 durante el uso de la app | El frontend cierra la sesión local y solicita iniciar sesión nuevamente. |
-
 ---
 
-## Implementación general del proyecto
+## Casos de prueba por historia de usuario
 
-**Requisitos previos**
-
-- Node.js y npm instalados (entorno probado con Node v24.21.0).
-- SQL Server (local o remoto) con acceso de lectura/escritura.
-
-**Backend**
-
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-- Ejecuta en: `http://localhost:3000`
-- Documentación Swagger: `http://localhost:3000/api-docs`
-
-**Configuración de la base de datos (SQL Server)**
-
-1. Ejecutar `backend/sql/schema.sql` en su instancia de SQL Server (crea la base `QualityLabDB`, las tablas y los datos de ejemplo).
-2. Copiar `backend/.env.example` como `backend/.env` y completar `DB_SERVER`, `DB_USER`, `DB_PASSWORD`, etc. (cada integrante usa su propia instancia local de SQL Server).
-3. Instalar las dependencias del backend con `npm install` (dentro de `backend/`).
-
-**Frontend**
-
-```bash
-cd ReservaLab-UTN
-npm install
-npm run dev
-```
-
-- Ejecuta en: `http://localhost:5173`
-- Comandos adicionales: `npm run lint` (revisión de código) y `npm run build` (compilación de producción).
-
-**Variables de entorno del frontend**
-
-Copiar `ReservaLab-UTN/.env.example` como `ReservaLab-UTN/.env`:
-
-| Variable | Descripción | Valor por defecto |
-|---|---|---|
-| `VITE_API_URL` | URL base del backend | `http://localhost:3000` |
-| `VITE_USAR_MOCK` | `true` para usar datos simulados sin backend | `false` |
-
-**Cómo ejecutar el proyecto completo**
-
-1. Base de datos: ejecutar `backend/sql/schema.sql` en SQL Server y configurar `backend/.env`.
-2. Backend: `cd backend && npm install && npm run dev` (puerto 3000).
-3. Frontend: `cd ReservaLab-UTN && npm install && npm run dev` (puerto 5173).
-4. Abrir `http://localhost:5173`, iniciar sesión (por ejemplo `admin@utn.ac.cr` / `admin1234`) y usar la sección "Laboratorios" para consultar disponibilidad y registrar una reserva.
-
-**Notas de deployment**
-
-- Para producción: `npm run build` en `ReservaLab-UTN/` genera la carpeta `dist/`, que se puede servir con cualquier servidor estático.
-- Definir `VITE_API_URL` con la URL pública del backend antes de compilar, porque Vite incluye esa variable en el build.
-- El backend ya tiene CORS habilitado; en producción conviene restringirlo al dominio del frontend.
-- En producción el backend se inicia con `npm start` (sin nodemon). Las variables `DB_*`, `JWT_SECRET` y `PORT` se configuran en el servidor y nunca se suben al repositorio.
-- Antes de publicar una versión, ejecutar `npm test` en `backend/` y `npm run build` en `ReservaLab-UTN/`; ambos deben terminar sin errores.
-
-**Pruebas automatizadas**
-
-```bash
-cd backend
-npm test                 # todas las pruebas unitarias
-npm run test:coverage    # pruebas con reporte de cobertura (backend/coverage/lcov-report/index.html)
-```
-
----
-
-## Pruebas
+Casos de prueba funcionales de cada historia de usuario y del RNF1 (entradas y resultados esperados). Las pruebas automatizadas se documentan en las secciones siguientes.
 
 ### Pruebas de HU1
 
@@ -320,36 +368,7 @@ npm run test:coverage    # pruebas con reporte de cobertura (backend/coverage/lc
 | Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
 | Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. |
 
-#### Pruebas unitarias automatizadas de HU1
-
-Se realizaron **17 pruebas unitarias** del servicio de autenticación `backend/src/services/authService.js` utilizando **Jest 30.5.2**. Las pruebas siguen el patrón **AAA** (Arrange, Act, Assert) y utilizan mocks de Jest para aislar las dependencias `usuarioRepository`, `bcryptjs` y `jsonwebtoken`.
-
-Las pruebas se organizaron en cuatro grupos:
-
-- **4 pruebas positivas (P01–P04):** inicio de sesión con credenciales válidas, identificación de roles, generación y verificación de tokens JWT.
-- **6 pruebas negativas (N01–N06):** campos vacíos, usuario inexistente, contraseña incorrecta y tokens inválidos o expirados.
-- **3 pruebas de excepción (E01–E03):** errores simulados del repositorio de usuarios, de `bcrypt.compare` y de `jwt.sign`.
-- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un usuario recibido como objeto.
-
-**Resultados de las pruebas:** se ejecutaron **17 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (una suite aprobada).
-
-**Cobertura de código:** en una ejecución de cobertura anterior, `authService.js` obtuvo **100 % de sentencias, ramas, funciones y líneas**. Ese reporte se generó cuando había 13 pruebas; para registrar la cobertura con las 17 pruebas actuales debe ejecutarse nuevamente el comando correspondiente. Estas métricas se refieren exclusivamente a `authService.js`, no a todo el backend.
-
-**Ejecución desde `backend/`:**
-
-```bash
-npm install
-npm test
-npm run test:coverage:auth
-```
-
-El último comando genera un reporte de cobertura específico del servicio de autenticación. También está disponible `npm run test:coverage` para ejecutar la cobertura con la configuración general de Jest. El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados pueden incorporarse a la Wiki del proyecto.
-
-**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada.
-
-**Alcance de las pruebas de seguridad:** la prueba S01 no verifica consultas SQL reales, porque la autenticación todavía utiliza datos en memoria; la prueba S02 comprueba el formato de los hashes almacenados, no su validez criptográfica. Asimismo, las pruebas que detectan comportamientos inseguros documentan el estado actual del servicio y no implican que esos riesgos ya se hayan corregido.
-
-Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GIT_EQUIPO.md).
+---
 
 ### Pruebas de HU2
 
@@ -364,6 +383,8 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 | Lista vacía | No hay laboratorios registrados | Muestra un mensaje apropiado, sin errores. |
 | Backend no disponible | Servidor apagado | Muestra un mensaje de error y el botón "Reintentar". |
 | Seleccionar laboratorio | Clic en "Seleccionar" | Permite continuar a la consulta de disponibilidad del laboratorio seleccionado. |
+
+---
 
 ### Pruebas de HU3
 
@@ -398,10 +419,6 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 | Backend no disponible | Servidor apagado al registrar | El frontend muestra un mensaje de error sin romperse. |
 | Confirmación visible | Registro exitoso | Se muestra "Reserva confirmada" con laboratorio, fecha, horario, responsable y número de reserva. |
 
-#### Pruebas unitarias automatizadas de HU4
-
-`backend/src/services/reservaService.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **19 pruebas** — 3 positivas (P01–P03), 12 negativas (N01–N08, algunas parametrizadas) y 2 de excepción (E01–E02). Se ejecutan con `npm test` desde `backend/` junto con las 17 de HU1: **36 pruebas, todas aprobadas**.
-
 ---
 
 ### Pruebas de HU5
@@ -434,7 +451,85 @@ Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GI
 | Mensaje en la interfaz | Cualquier conflicto | El formulario muestra "Horario no disponible" y el horario ocupado. |
 | Error de base de datos | SQL Server no disponible al verificar | Responde 500 con mensaje genérico; el servidor no se cae. |
 
-#### Pruebas unitarias automatizadas de HU6
+---
+
+### Pruebas de RNF1
+
+| Prueba | Entrada | Resultado esperado |
+|---|---|---|
+| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
+| Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
+| Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
+| Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
+| Acceso con token expirado | Token generado hace más de 2 horas | Responde 401 indicando sesión expirada. |
+| Acceso con token válido | `GET /api/laboratorios` con token de un login reciente | Responde 200 con la lista de laboratorios. |
+| Frontend ante sesión expirada | El backend responde 401 durante el uso de la app | El frontend cierra la sesión local y solicita iniciar sesión nuevamente. |
+
+---
+
+## Pruebas unitarias
+
+Pruebas automatizadas con **Jest**, patrón **AAA** (Arrange, Act, Assert) y dependencias simuladas con mocks, por lo que no requieren SQL Server ni Docker.
+
+```bash
+cd backend
+npm test                 # todas las pruebas unitarias
+npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-report/index.html)
+```
+
+### Resumen de pruebas automatizadas
+
+| Archivo | Componente | Pruebas |
+|---|---|---|
+| `backend/tests/authService.test.js` | Servicio de autenticación (HU1) | 17 |
+| `backend/tests/authController.test.js` | Controlador de autenticación (HU1) | 4 |
+| `backend/tests/reservaService.test.js` | Registro de reservas (HU4 y HU5) | 19 |
+| `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
+| `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
+| **Total** | | **57** |
+
+Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
+
+---
+
+### Pruebas unitarias automatizadas de HU1
+
+Se realizaron **17 pruebas unitarias** del servicio de autenticación `backend/src/services/authService.js` utilizando **Jest 30.5.2**. Las pruebas siguen el patrón **AAA** (Arrange, Act, Assert) y utilizan mocks de Jest para aislar las dependencias `usuarioRepository`, `bcryptjs` y `jsonwebtoken`.
+
+Las pruebas se organizaron en cuatro grupos:
+
+- **4 pruebas positivas (P01–P04):** inicio de sesión con credenciales válidas, identificación de roles, generación y verificación de tokens JWT.
+- **6 pruebas negativas (N01–N06):** campos vacíos, usuario inexistente, contraseña incorrecta y tokens inválidos o expirados.
+- **3 pruebas de excepción (E01–E03):** errores simulados del repositorio de usuarios, de `bcrypt.compare` y de `jwt.sign`.
+- **4 pruebas de seguridad (S01–S04):** rechazo de una entrada con patrón de inyección SQL en el repositorio en memoria, comprobación del formato bcrypt de los hashes, comportamiento tras tres intentos fallidos y manejo de un usuario recibido como objeto.
+
+**Resultados de las pruebas:** se ejecutaron **17 pruebas, todas aprobadas**, sin fallos, mediante `npm test` (una suite aprobada).
+
+**Cobertura de código:** en una ejecución de cobertura anterior, `authService.js` obtuvo **100 % de sentencias, ramas, funciones y líneas**. Ese reporte se generó cuando había 13 pruebas; para registrar la cobertura con las 17 pruebas actuales debe ejecutarse nuevamente el comando correspondiente. Estas métricas se refieren exclusivamente a `authService.js`, no a todo el backend.
+
+**Ejecución desde `backend/`:**
+
+```bash
+npm install
+npm test
+npm run test:coverage:auth
+```
+
+El último comando genera un reporte de cobertura específico del servicio de autenticación. También está disponible `npm run test:coverage` para ejecutar la cobertura con la configuración general de Jest. El reporte HTML puede consultarse en `backend/coverage/lcov-report/index.html`. La carpeta `coverage/` está excluida del control de versiones; las evidencias de resultados pueden incorporarse a la Wiki del proyecto.
+
+**Análisis de seguridad:** se identificaron oportunidades de mejora relacionadas con la ausencia de bloqueo o limitación de intentos fallidos en el backend, la validación de tipos de entrada, el manejo de errores inesperados y la configuración de una clave JWT segura en producción. Se recomienda implementar controles de intentos de acceso, validar las credenciales recibidas y gestionar los errores de manera controlada.
+
+**Alcance de las pruebas de seguridad:** la prueba S01 no verifica consultas SQL reales, porque la autenticación todavía utiliza datos en memoria; la prueba S02 comprueba el formato de los hashes almacenados, no su validez criptográfica. Asimismo, las pruebas que detectan comportamientos inseguros documentan el estado actual del servicio y no implican que esos riesgos ya se hayan corregido.
+
+---
+
+### Pruebas unitarias automatizadas de HU4
+
+`backend/tests/reservaService.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **19 pruebas** — 3 positivas (P01–P03), 12 negativas (N01–N08, algunas parametrizadas) y 2 de excepción (E01–E02). Se ejecutan con `npm test` desde `backend/`; el total de pruebas unitarias del proyecto está en el [resumen](#resumen-de-pruebas-automatizadas).
+
+---
+
+### Pruebas unitarias automatizadas de HU6
 
 `backend/tests/conflictoReservaService.test.js` y `backend/tests/reservaConflicto.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **17 pruebas**.
 
@@ -447,7 +542,7 @@ Cobertura de `conflictoReservaService.js`: **100 %** en sentencias, ramas, funci
 
 ---
 
-### Pruebas de integración (Testcontainers)
+## Pruebas de integración (Testcontainers)
 
 Verifican la interacción real entre la lógica de negocio, la capa de persistencia y una base de datos relacional, sin mocks ni estructuras en memoria para la base de datos.
 
@@ -495,48 +590,10 @@ Las pruebas de integración se ejecutaron 3 veces seguidas con el mismo resultad
 - El horario de funcionamiento (07:00–21:00) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
+---
+
 ## Gestión del proyecto
 
 Backlog y seguimiento de Sprints: [https://dev.azure.com/QualityLab-UTN/ReservaLab-UTN]
 
-## Credenciales de prueba
-
-Definidas en `backend/src/data/usuariosData.js`:
-
-| Correo electrónico | Contraseña | Rol |
-|---|---|---|
-| admin@utn.ac.cr | admin1234 | Administrador |
-| juan@utn.ac.cr | juan1234 | Usuario |
-| maria@utn.ac.cr | maria1234 | Usuario |
-
-## Estructura general
-
-```
-qualitylab/
-├── backend/               # API REST (Node.js + Express)
-│   ├── index.js
-│   ├── package.json       # Scripts de Jest y dependencias del backend
-│   ├── sql/
-│   │   └── schema.sql     # Creación de base de datos, tablas y datos de ejemplo
-│   ├── .env.example       # Plantilla de variables de entorno (SQL Server)
-│   └── src/
-│       ├── config/        # Documentación Swagger + conexión a SQL Server (db.js)
-│       ├── controllers/   # Traducción HTTP <-> servicios
-│       ├── data/          # Datos en memoria (usuarios)
-│       ├── repositories/  # Acceso a datos (usuarios en memoria, laboratorios/reservas en SQL Server)
-│       ├── routes/        # Definición de rutas
-│       └── services/      # Reglas de negocio; incluye authService.test.js
-├── ReservaLab-UTN/        # Frontend (React + Vite)
-│   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
-│   └── src/
-│       ├── assets/
-│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad, ReservaForm
-│       ├── services/      # authService.js, laboratorioService.js y reservaService.js
-│       ├── App.jsx
-│       ├── App.css
-│       ├── index.css
-│       └── main.jsx
-├── docs/                  # Documentación técnica y guía de Git del equipo
-├── .gitignore
-└── README.md
-```
+Documentación complementaria: [Guía de trabajo con ramas y merge](docs/GUIA_GIT_EQUIPO.md).
