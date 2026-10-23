@@ -566,6 +566,9 @@ Verifican la interacción real entre la lógica de negocio, la capa de persisten
 |---|---|---|
 | I-HU4-01 - Reserva válida persistida | `hu4-registrar-reserva.integration.test.js` | HU-4: al registrar una reserva válida, queda en la tabla `Reservas` con estado `Activa` y el responsable es el usuario autenticado. |
 | I-HU4-02 - `POST /api/reservas` | `hu4-registrar-reserva.integration.test.js` | HU-4: la API responde 201 con la confirmación; el responsable sale del token y se ignora el enviado en el cuerpo. |
+| I-HU5-01 - Límites permitidos | `hu5-validar-horario.integration.test.js` | HU-5: una reserva de exactamente 4 horas (08:00–12:00), una que empieza a la apertura (07:00) y una que termina al cierre (21:00) se aceptan y quedan en `Reservas` con estado `Activa`. |
+| I-HU5-02 - Reglas incumplidas | `hu5-validar-horario.integration.test.js` | HU-5: una fecha anterior a hoy, un inicio antes de las 07:00, un fin después de las 21:00 y una duración mayor a 4 horas (5 h y 4 h 30 min) se rechazan (`VALIDACION`) con la razón específica y el número de filas de `Reservas` no cambia. |
+| I-HU5-03 - `POST /api/reservas` con más de 4 horas | `hu5-validar-horario.integration.test.js` | HU-5: la API responde 400 con el mensaje de duración máxima y no guarda la reserva. |
 | I-HU6-01 - Mismo horario dos veces | `hu6-evitar-conflictos.integration.test.js` | HU-6: la segunda reserva del mismo laboratorio, fecha y horario se rechaza (`CONFLICTO`) y en `Reservas` queda una sola fila. |
 | I-HU6-02 - `POST /api/reservas` con traslape | `hu6-evitar-conflictos.integration.test.js` | HU-6: la API responde 409 con el horario ocupado y no guarda la reserva nueva. |
 | I-HU6-03 - Horario contiguo | `hu6-evitar-conflictos.integration.test.js` | HU-6: una reserva que empieza cuando termina otra (10:00–12:00 y 12:00–14:00) no es conflicto; se guardan las dos. |
