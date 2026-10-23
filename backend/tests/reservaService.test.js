@@ -1,10 +1,10 @@
-const reservaService = require('./reservaService');
-const laboratorioRepository = require('../repositories/laboratorioRepository');
-const reservaRepository = require('../repositories/reservaRepository');
+const reservaService = require('../src/services/reservaService');
+const laboratorioRepository = require('../src/repositories/laboratorioRepository');
+const reservaRepository = require('../src/repositories/reservaRepository');
 
 // Aislamiento de dependencias (no se necesita SQL Server para estas pruebas)
-jest.mock('../repositories/laboratorioRepository');
-jest.mock('../repositories/reservaRepository');
+jest.mock('../src/repositories/laboratorioRepository');
+jest.mock('../src/repositories/reservaRepository');
 
 const usuario = { id: 2, usuario: 'juan', rol: 'Usuario' };
 
