@@ -1,6 +1,6 @@
 const laboratorioRepository = require('../repositories/laboratorioRepository');
 const reservaRepository = require('../repositories/reservaRepository');
-const horarioService = require('./horarioService');
+const horarioService = require('./horarioValidacionService');
 const conflictoReservaService = require('./conflictoReservaService');
 
 // Reglas de negocio de HU4 - Registrar una reserva.

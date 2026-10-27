@@ -1,9 +1,13 @@
-// Reglas de negocio de HU5 - Validar horario de reserva.
-// Módulo puro, sin dependencias de Express ni de otros servicios: se puede
-// probar de forma aislada llamando validarHorarioReserva() directamente.
+// Horario de funcionamiento para reservas (compartido entre HU3, HU4 y el frontend).
+// Módulo puro, sin dependencias, para poder probarlo de forma aislada.
+//
+// Regla del proyecto: las reservas solo pueden iniciar a partir de las 08:00 y
+// terminar a más tardar a las 21:00. Las horas se ofrecen en intervalos de
+// media hora (08:00, 08:30, 09:00, ...).
 
-const HORA_APERTURA = '07:00';
+const HORA_APERTURA = '08:00';
 const HORA_CIERRE = '21:00';
+const INTERVALO_MINUTOS = 30;
 const DURACION_MAXIMA_MINUTOS = 4 * 60; // 4 horas
 
 function aMinutos(hora) {
@@ -11,59 +15,53 @@ function aMinutos(hora) {
     return h * 60 + m;
 }
 
-// Compara únicamente la fecha (sin hora), usando UTC para evitar
-// desfases por zona horaria del servidor.
-function esFechaPasada(fecha) {
-    const [anio, mes, dia] = fecha.split('-').map(Number);
-    const fechaReserva = Date.UTC(anio, mes - 1, dia);
-
-    const ahora = new Date();
-    const hoy = Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate());
-
-    return fechaReserva < hoy;
+function aHora(minutos) {
+    const h = Math.floor(minutos / 60);
+    const m = minutos % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-function fueraDeHorarioPermitido(horaInicio, horaFin) {
-    return (
-        aMinutos(horaInicio) < aMinutos(HORA_APERTURA) ||
-        aMinutos(horaFin) > aMinutos(HORA_CIERRE)
+// Genera las horas válidas (en incrementos de media hora) entre dos límites.
+// incluirFin = true añade el límite superior (para la hora final: incluye 21:00).
+function generarHoras(desde = HORA_APERTURA, hasta = HORA_CIERRE, incluirFin = true) {
+    const inicio = aMinutos(desde);
+    const limite = aMinutos(hasta);
+    const horas = [];
+
+    for (let m = inicio; m <= limite; m += INTERVALO_MINUTOS) {
+        if (!incluirFin && m === limite) break;
+        horas.push(aHora(m));
+    }
+
+    return horas;
+}
+
+// Horas iniciales: 08:00 ... 20:30 (debe quedar al menos media hora para terminar).
+function horasInicioDisponibles() {
+    return generarHoras(HORA_APERTURA, HORA_CIERRE, false);
+}
+
+// Horas finales: 08:30 ... 21:00.
+function horasFinDisponibles() {
+    return generarHoras(HORA_APERTURA, HORA_CIERRE, true).filter(
+        (hora) => hora !== HORA_APERTURA
     );
 }
 
-function excedeDuracionMaxima(horaInicio, horaFin) {
-    return aMinutos(horaFin) - aMinutos(horaInicio) > DURACION_MAXIMA_MINUTOS;
-}
-
-// Valida las reglas de HU5. Asume que ya se validó previamente que
-// horaFin > horaInicio y que fecha/horas tienen formato correcto (HU4).
-function validarHorarioReserva({ fecha, horaInicio, horaFin }) {
-    if (esFechaPasada(fecha)) {
-        return {
-            valido: false,
-            mensaje: 'No se pueden registrar reservas en fechas anteriores a la fecha actual.',
-        };
-    }
-
-    if (fueraDeHorarioPermitido(horaInicio, horaFin)) {
-        return {
-            valido: false,
-            mensaje: `El laboratorio solo puede reservarse entre las ${HORA_APERTURA} y las ${HORA_CIERRE}.`,
-        };
-    }
-
-    if (excedeDuracionMaxima(horaInicio, horaFin)) {
-        return {
-            valido: false,
-            mensaje: 'Una reserva no puede superar la duración máxima de 4 horas.',
-        };
-    }
-
-    return { valido: true };
+// Indica si la hora respeta el intervalo de media hora usado por la interfaz.
+function esMediaHora(hora) {
+    return aMinutos(hora) % INTERVALO_MINUTOS === 0;
 }
 
 module.exports = {
     HORA_APERTURA,
     HORA_CIERRE,
+    INTERVALO_MINUTOS,
     DURACION_MAXIMA_MINUTOS,
-    validarHorarioReserva,
+    aMinutos,
+    aHora,
+    generarHoras,
+    horasInicioDisponibles,
+    horasFinDisponibles,
+    esMediaHora,
 };

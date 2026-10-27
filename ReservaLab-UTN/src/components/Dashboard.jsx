@@ -16,6 +16,10 @@ function Dashboard({ usuario, onLogout }) {
   }
 
   function mostrarSeccion(destino) {
+    // Al entrar a "Laboratorios" desde la navegación se muestra siempre el listado.
+    if (destino === 'laboratorios') {
+      laboratoriosRef.current?.volverALista()
+    }
     setSeccion(destino)
     document.getElementById('contenido-principal')?.focus()
   }
@@ -119,8 +123,19 @@ function Dashboard({ usuario, onLogout }) {
                 <span className="role-badge">{usuario.rol}</span>
                 <p className="dashboard-hero-text">
                   Sistema de Reservas de Laboratorios de la Universidad Técnica
-                  Nacional.
+                  Nacional. Consulte la disponibilidad y registre su reserva en
+                  pocos pasos.
                 </p>
+                <div className="dashboard-hero-actions">
+                  <button
+                    type="button"
+                    className="hero-button"
+                    onClick={() => mostrarSeccion('laboratorios')}
+                  >
+                    <IconoLaboratorio />
+                    <span>Reservar un laboratorio</span>
+                  </button>
+                </div>
               </div>
               <div className="dashboard-hero-emblem" aria-hidden="true">
                 <img src={logoUTN} alt="" />
@@ -137,10 +152,18 @@ function Dashboard({ usuario, onLogout }) {
                 </h3>
                 <p className="dashboard-card-text">
                   {esAdministrador
-                    ? 'Las funcionalidades administrativas serán implementadas en próximos sprints.'
-                    : 'Las funcionalidades de reservas estarán disponibles en próximos sprints.'}
+                    ? 'Las funcionalidades administrativas estarán disponibles en próximos sprints. Mientras tanto, puede reservar laboratorios.'
+                    : 'Consulte la disponibilidad de los laboratorios y registre sus reservas.'}
                 </p>
                 <span className="dashboard-tag">Próximamente</span>
+                <button
+                  type="button"
+                  className="dashboard-card-action"
+                  onClick={() => mostrarSeccion('laboratorios')}
+                >
+                  <IconoLaboratorio />
+                  <span>Ver laboratorios</span>
+                </button>
               </article>
 
               <article className="dashboard-card">

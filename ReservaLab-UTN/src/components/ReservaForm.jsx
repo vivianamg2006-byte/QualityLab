@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { registrarReserva } from '../services/reservaService'
 import { obtenerSesion } from '../services/authService'
+import { HORAS_FIN, HORAS_INICIO, DURACION_MAXIMA_MINUTOS } from '../utils/horario'
 
 // HU-4: formulario para registrar una reserva.
 // Los datos llegan prellenados desde la consulta de disponibilidad (HU-3), pero se pueden corregir.
@@ -39,9 +40,9 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       return
     }
 
-    // HU-5: horario permitido del laboratorio (7:00 a 21:00).
-    if (horaInicio < '07:00' || horaFin > '21:00') {
-      setError('El laboratorio solo puede reservarse entre las 07:00 y las 21:00.')
+    // HU-5: horario permitido del laboratorio (8:00 a 21:00).
+    if (horaInicio < '08:00' || horaFin > '21:00') {
+      setError('El laboratorio solo puede reservarse entre las 08:00 y las 21:00.')
       return
     }
 
@@ -49,7 +50,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
     const [hIni, mIni] = horaInicio.split(':').map(Number)
     const [hFin, mFin] = horaFin.split(':').map(Number)
     const duracionMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni)
-    if (duracionMinutos > 240) {
+    if (duracionMinutos > DURACION_MAXIMA_MINUTOS) {
       setError('Una reserva no puede superar la duración máxima de 4 horas.')
       return
     }
@@ -106,11 +107,25 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       </label>
       <label className="labs-campo">
         Hora de inicio
-        <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} />
+        <select value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)}>
+          <option value="">Seleccione una hora</option>
+          {HORAS_INICIO.map((hora) => (
+            <option key={hora} value={hora}>
+              {hora}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="labs-campo">
         Hora de finalización
-        <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)} />
+        <select value={horaFin} onChange={(e) => setHoraFin(e.target.value)}>
+          <option value="">Seleccione una hora</option>
+          {HORAS_FIN.map((hora) => (
+            <option key={hora} value={hora}>
+              {hora}
+            </option>
+          ))}
+        </select>
       </label>
 
       <button type="submit" className="labs-boton" disabled={enviando}>
@@ -121,7 +136,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       </button>
 
       {error && (
-        <div className="labs-mensaje labs-mensaje-error" role="alert" style={{ flexBasis: '100%' }}>
+        <div className="labs-mensaje labs-mensaje-error" role="alert">
           {conflicto && <p className="labs-resultado">Horario no disponible</p>}
           <p>{error}</p>
         </div>

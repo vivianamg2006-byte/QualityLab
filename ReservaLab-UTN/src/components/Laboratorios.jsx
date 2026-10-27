@@ -141,36 +141,47 @@ function Laboratorios({ onDetalleCambio, ref }) {
       )}
 
       {!cargando && !error && laboratorios.length > 0 && (
-        <ul className="labs-lista">
-          {laboratorios.map((lab) => {
-            const habilitado = lab.estado === 'Habilitado'
-            return (
-              <li key={lab.id} className="labs-item">
-                <div className="labs-item-info">
-                  <h3 className="labs-item-nombre">{lab.nombre}</h3>
-                  <p className="labs-item-detalle">
-                    {lab.ubicacion} — capacidad para {lab.capacidad} personas
-                  </p>
-                </div>
-                <span
-                  className={`labs-estado ${habilitado ? 'labs-estado-ok' : 'labs-estado-off'}`}
-                >
-                  {lab.estado}
-                </span>
-                <button
-                  type="button"
-                  className="labs-boton"
-                  onClick={() => {
-                    setSeleccionado(lab)
-                    if (onDetalleCambio) onDetalleCambio(true)
-                  }}
-                >
-                  Seleccionar
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <p className="labs-contador" role="status">
+            {laboratorios.length === 1
+              ? '1 laboratorio encontrado'
+              : `${laboratorios.length} laboratorios encontrados`}
+          </p>
+          <ul className="labs-lista">
+            {laboratorios.map((lab) => {
+              const habilitado = lab.estado === 'Habilitado'
+              return (
+                <li key={lab.id} className="labs-item">
+                  <div className="labs-item-info">
+                    <h3 className="labs-item-nombre">{lab.nombre}</h3>
+                    <p className="labs-item-detalle">
+                      {lab.ubicacion} — capacidad para {lab.capacidad} personas
+                    </p>
+                  </div>
+                  <span
+                    className={`labs-estado ${habilitado ? 'labs-estado-ok' : 'labs-estado-off'}`}
+                  >
+                    {lab.estado}
+                  </span>
+                  <button
+                    type="button"
+                    className="labs-boton"
+                    aria-label={`Seleccionar ${lab.nombre}`}
+                    onClick={() => {
+                      setSeleccionado(lab)
+                      if (onDetalleCambio) onDetalleCambio(true)
+                    }}
+                  >
+                    Seleccionar
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </section>
   )

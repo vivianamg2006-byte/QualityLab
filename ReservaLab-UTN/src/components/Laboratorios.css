@@ -1,3 +1,7 @@
+/* ============================================================
+   QualityLab · Laboratorios, disponibilidad y reservas
+   ============================================================ */
+
 .labs {
   max-width: 1000px;
   margin: 2.5rem auto 0;
@@ -6,91 +10,141 @@
 }
 
 .labs-titulo {
-  margin: 0 0 0.4rem;
-  font-size: 1.75rem;
+  position: relative;
+  margin: 0 0 0.5rem;
+  padding-left: 16px;
+  font-size: clamp(1.5rem, 2.4vw, 1.8rem);
   font-weight: 800;
   letter-spacing: -0.4px;
+  line-height: 1.2;
   color: var(--color-text);
 }
 
-.labs-lista {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
+.labs-titulo::before {
+  content: '';
+  position: absolute;
+  top: 0.15em;
+  bottom: 0.15em;
+  left: 0;
+  width: 5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--color-primary-light), var(--action-from));
+}
+
+/* ------------------------------------------------------------
+   Filtros
+   ------------------------------------------------------------ */
+
+.labs-form {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.1rem;
+  margin: 1.5rem 0;
+  padding: 1.3rem 1.4rem;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.labs-campo {
+  display: flex;
+  flex: 1 1 200px;
   flex-direction: column;
-  gap: 0.9rem;
-}
-
-.labs-item {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 1.1rem 1.4rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: 0 6px 18px -8px rgba(30, 58, 138, 0.12);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-
-.labs-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -10px rgba(30, 58, 138, 0.22);
-  border-color: #c7d2fe;
-}
-
-.labs-item-nombre {
-  margin: 0;
-  font-size: 1.1rem;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-text);
 }
 
-.labs-item-detalle {
-  margin: 0.3rem 0 0;
+.labs-campo input,
+.labs-campo select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.labs-campo select {
+  cursor: pointer;
+}
+
+.labs-campo input:hover:not(:read-only),
+.labs-campo select:hover {
+  border-color: var(--color-primary-light);
+}
+
+.labs-campo input:focus,
+.labs-campo select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 4px rgba(27, 75, 184, 0.18);
+}
+
+.labs-campo input:focus-visible,
+.labs-campo select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.labs-campo input:read-only {
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  background: var(--color-bg-deep);
+  border-style: dashed;
+  cursor: default;
 }
 
-.labs-estado {
-  padding: 0.3rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-  letter-spacing: 0.01em;
+.labs-campo input:disabled,
+.labs-campo select:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-soft);
+  cursor: not-allowed;
 }
 
-.labs-estado-ok {
-  background: var(--color-success-bg);
-  color: var(--color-success);
+.labs-form > .labs-boton,
+.labs-form > .labs-accion-secundaria {
+  flex: 0 0 auto;
 }
 
-.labs-estado-off {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
+.labs-form .labs-mensaje {
+  flex-basis: 100%;
+  margin: 0;
 }
+
+/* ------------------------------------------------------------
+   Botones
+   ------------------------------------------------------------ */
 
 .labs-boton {
-  padding: 0.65rem 1.3rem;
-  border: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #102f6b 0%, #123f91 100%);
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.7rem 1.35rem;
   font: inherit;
-  font-weight: 600;
   font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--on-action);
+  background: linear-gradient(135deg, var(--action-from) 0%, var(--action-to) 100%);
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 18px -8px rgba(18, 63, 145, 0.7);
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
-  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .labs-boton:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(29, 78, 216, 0.32);
-  filter: brightness(1.05);
+  background: linear-gradient(135deg, var(--action-from-hover) 0%, var(--action-to-hover) 100%);
+  box-shadow: 0 12px 24px -10px rgba(14, 47, 110, 0.75);
 }
 
 .labs-boton:active:not(:disabled) {
@@ -98,18 +152,21 @@
 }
 
 .labs-boton:disabled {
-  background: #a3b6e8;
+  color: #ffffff;
+  background: #5c6f9e;
   box-shadow: none;
   cursor: wait;
 }
 
-.labs-boton:focus-visible,
-.labs-accion-secundaria:focus-visible,
-.labs-volver:focus-visible,
-.labs-campo input:focus-visible,
-.labs-campo select:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+.labs-boton svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .labs-accion-secundaria,
@@ -118,27 +175,28 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 44px;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
+  min-height: 46px;
+  padding: 0.65rem 1rem;
   font: inherit;
   font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .labs-accion-secundaria:hover:not(:disabled),
 .labs-volver:hover {
-  background: var(--color-surface-soft);
-  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-light);
 }
 
 .labs-accion-secundaria:disabled {
-  opacity: 0.65;
   cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .labs-volver {
@@ -149,98 +207,210 @@
   width: 20px;
   height: 20px;
   flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.labs-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1.1rem;
-  margin: 1.5rem 0;
-  padding: 1.25rem 1.4rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px -8px rgba(30, 58, 138, 0.1);
-}
+/* ------------------------------------------------------------
+   Listado de laboratorios
+   ------------------------------------------------------------ */
 
-.labs-campo {
+.labs-lista {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-text);
+  gap: 0.9rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.labs-resultado {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--color-text);
-}
-
-.labs-campo input,
-.labs-campo select {
-  padding: 0.6rem 0.7rem;
-  color: var(--color-text);
-  background: var(--color-surface-soft);
-  border: 1.5px solid var(--color-border);
-  border-radius: 8px;
-  font: inherit;
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.labs-campo input:hover:not(:read-only),
-.labs-campo select:hover {
-  border-color: #c7d2fe;
-  background: #ffffff;
-}
-
-.labs-campo input:focus,
-.labs-campo select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
-}
-
-.labs-campo input:read-only {
-  background: #f1f5f9;
+.labs-contador {
+  margin: 1.4rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--color-text-muted);
 }
+
+.labs-contador + .labs-lista {
+  margin-top: 0.75rem;
+}
+
+.labs-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 1.15rem 1.35rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-left: 5px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 22px -16px rgba(16, 47, 107, 0.5);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.labs-item:hover,
+.labs-item:focus-within {
+  transform: translateY(-2px);
+  background: var(--color-surface);
+  border-color: var(--color-border-soft);
+  border-left-color: var(--color-primary-light);
+  box-shadow: 0 16px 32px -20px rgba(16, 47, 107, 0.65);
+}
+
+.labs-item-info {
+  min-width: 0;
+}
+
+.labs-item-nombre {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.labs-item-detalle {
+  margin: 0.3rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.labs-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.labs-estado::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.labs-estado-ok {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+}
+
+.labs-estado-off {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+}
+
+/* ------------------------------------------------------------
+   Mensajes y resultados
+   ------------------------------------------------------------ */
 
 .labs-mensaje {
   margin: 1.25rem 0 0;
   padding: 1rem 1.25rem;
-  border-radius: 12px;
-  background: #eef2f7;
   font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--color-text);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+  border-left: 5px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .labs-mensaje p {
   margin: 0 0 0.75rem;
 }
 
+.labs-mensaje p:last-child {
+  margin-bottom: 0;
+}
+
+.labs-mensaje .labs-boton {
+  margin-top: 0.35rem;
+}
+
 .labs-mensaje-ok {
-  background: var(--color-success-bg);
   color: var(--color-success);
-  border: 1px solid var(--color-success);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  border-left-color: var(--color-success);
 }
 
 .labs-mensaje-error {
-  background: var(--color-danger-bg);
   color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  border-left-color: var(--color-danger);
+}
+
+.labs-resultado {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+/* ------------------------------------------------------------
+   Adaptación a tamaños de pantalla
+   ------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .labs-campo {
+    flex: 1 1 45%;
+  }
+
+  .labs-form > .labs-boton,
+  .labs-form > .labs-accion-secundaria {
+    flex: 1 1 45%;
+  }
 }
 
 @media (max-width: 640px) {
-  .labs-item {
-    grid-template-columns: 1fr;
+  .labs {
+    margin-top: 1.5rem;
+    padding: 0 1rem 2rem;
   }
+
+  .labs-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+    padding: 1.1rem 1.1rem 1.2rem;
+  }
+
   .labs-estado {
     justify-self: start;
   }
+
+  .labs-item .labs-boton {
+    width: 100%;
+  }
+
   .labs-form {
-    padding: 1rem;
+    gap: 0.9rem;
+    padding: 1.1rem;
+  }
+
+  .labs-campo,
+  .labs-form > .labs-boton,
+  .labs-form > .labs-accion-secundaria {
+    flex: 1 1 100%;
+  }
+
+  .labs-volver {
+    width: 100%;
   }
 }

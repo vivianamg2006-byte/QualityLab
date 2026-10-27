@@ -92,7 +92,13 @@ function Login({ onLogin }) {
         </aside>
 
         <section className="login-form-panel" aria-labelledby="login-title">
-          <form className="login-form" onSubmit={manejarEnvio} noValidate>
+          <form
+            className="login-form"
+            onSubmit={manejarEnvio}
+            noValidate
+            aria-busy={cargando}
+            aria-describedby={error ? 'login-error' : undefined}
+          >
             <div className="login-form-heading">
               <h2 id="login-title" className="login-form-title">
                 Iniciar sesión
@@ -113,6 +119,7 @@ function Login({ onLogin }) {
                 onChange={(e) => setCorreo(e.target.value)}
                 placeholder="nombre@correo.com"
                 disabled={cargando}
+                required
               />
             </div>
 
@@ -128,6 +135,7 @@ function Login({ onLogin }) {
                   onChange={(e) => setContrasena(e.target.value)}
                   placeholder="Ingrese su contraseña"
                   disabled={cargando}
+                  required
                 />
                 <button
                   type="button"
@@ -147,7 +155,7 @@ function Login({ onLogin }) {
             </div>
 
             {error && (
-              <p role="alert" className="login-error">
+              <p id="login-error" role="alert" className="login-error">
                 {error}
               </p>
             )}

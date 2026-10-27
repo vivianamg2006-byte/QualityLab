@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { consultarDisponibilidad } from '../services/laboratorioService'
+import { HORAS_FIN, HORAS_INICIO } from '../utils/horario'
 import ReservaForm from './ReservaForm'
 
 function Disponibilidad({ laboratorio, onVolver }) {
+  const tituloRef = useRef(null)
   const [fecha, setFecha] = useState('')
   const [horaInicio, setHoraInicio] = useState('')
   const [horaFin, setHoraFin] = useState('')
@@ -13,6 +15,11 @@ function Disponibilidad({ laboratorio, onVolver }) {
   const [reservaConfirmada, setReservaConfirmada] = useState(false)
 
   const fueraDeServicio = laboratorio.estado !== 'Habilitado'
+
+  useEffect(() => {
+    // Al abrir el detalle, el foco pasa al título para lectores de pantalla.
+    tituloRef.current?.focus()
+  }, [])
 
   function limpiarResultado() {
     setResultado(null)
@@ -70,7 +77,12 @@ function Disponibilidad({ laboratorio, onVolver }) {
         </button>
       )}
 
-      <h2 id="disp-titulo" className="labs-titulo">
+      <h2
+        id="disp-titulo"
+        className="labs-titulo"
+        ref={tituloRef}
+        tabIndex="-1"
+      >
         Disponibilidad: {laboratorio.nombre}
       </h2>
       <p className="labs-item-detalle">
@@ -92,11 +104,25 @@ function Disponibilidad({ laboratorio, onVolver }) {
             </label>
             <label className="labs-campo">
               Hora inicial
-              <input type="time" value={horaInicio} onChange={cambiar(setHoraInicio)} />
+              <select value={horaInicio} onChange={cambiar(setHoraInicio)}>
+                <option value="">Seleccione una hora</option>
+                {HORAS_INICIO.map((hora) => (
+                  <option key={hora} value={hora}>
+                    {hora}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="labs-campo">
               Hora final
-              <input type="time" value={horaFin} onChange={cambiar(setHoraFin)} />
+              <select value={horaFin} onChange={cambiar(setHoraFin)}>
+                <option value="">Seleccione una hora</option>
+                {HORAS_FIN.map((hora) => (
+                  <option key={hora} value={hora}>
+                    {hora}
+                  </option>
+                ))}
+              </select>
             </label>
             <button type="submit" className="labs-boton" disabled={consultando}>
               {consultando ? 'Consultando...' : 'Consultar disponibilidad'}
