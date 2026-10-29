@@ -40,9 +40,9 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       return
     }
 
-    // HU-5: horario permitido del laboratorio (8:00 a 21:00).
-    if (horaInicio < '08:00' || horaFin > '21:00') {
-      setError('El laboratorio solo puede reservarse entre las 08:00 y las 21:00.')
+    // HU-5: horario permitido del laboratorio (7:00 a 21:00).
+    if (horaInicio < '07:00' || horaFin > '21:00') {
+      setError('El laboratorio solo puede reservarse entre las 07:00 y las 21:00.')
       return
     }
 

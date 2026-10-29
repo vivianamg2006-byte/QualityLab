@@ -2,7 +2,7 @@ const horarioService = require('../src/services/horarioValidacionService');
 const horarioCompartido = require('../src/services/horarioService');
 
 // HU5 - Validar horario de reserva.
-// Horario permitido: 08:00 a 21:00, en intervalos de media hora.
+// Horario permitido: 07:00 a 21:00, en intervalos de media hora.
 // Módulo puro: se prueba de forma aislada, sin Express ni base de datos.
 
 function fechaFutura(dias = 7) {
@@ -77,16 +77,16 @@ describe('HU5 - Validación del horario de reserva', () => {
     );
   });
 
-  test('N02 - Rechaza una hora de inicio antes de la apertura (07:30)', () => {
+  test('N02 - Rechaza una hora de inicio antes de la apertura (06:30)', () => {
     const resultado = horarioService.validarHorarioReserva({
       fecha: fechaFutura(),
-      horaInicio: '07:30',
+      horaInicio: '06:30',
       horaFin: '09:00',
     });
 
     expect(resultado.valido).toBe(false);
     expect(resultado.mensaje).toBe(
-      'El laboratorio solo puede reservarse entre las 08:00 y las 21:00.'
+      'El laboratorio solo puede reservarse entre las 07:00 y las 21:00.'
     );
   });
 
@@ -99,7 +99,7 @@ describe('HU5 - Validación del horario de reserva', () => {
 
     expect(resultado.valido).toBe(false);
     expect(resultado.mensaje).toBe(
-      'El laboratorio solo puede reservarse entre las 08:00 y las 21:00.'
+      'El laboratorio solo puede reservarse entre las 07:00 y las 21:00.'
     );
   });
 
@@ -129,25 +129,25 @@ describe('HU5 - Validación del horario de reserva', () => {
 });
 
 describe('Horario compartido - horas disponibles', () => {
-  test('La hora de apertura es 08:00 y la de cierre 21:00', () => {
-    expect(horarioCompartido.HORA_APERTURA).toBe('08:00');
+  test('La hora de apertura es 07:00 y la de cierre 21:00', () => {
+    expect(horarioCompartido.HORA_APERTURA).toBe('07:00');
     expect(horarioCompartido.HORA_CIERRE).toBe('21:00');
   });
 
-  test('Las horas iniciales van de 08:00 a 20:30 cada media hora', () => {
+  test('Las horas iniciales van de 07:00 a 20:30 cada media hora', () => {
     const horas = horarioCompartido.horasInicioDisponibles();
 
-    expect(horas[0]).toBe('08:00');
-    expect(horas[1]).toBe('08:30');
+    expect(horas[0]).toBe('07:00');
+    expect(horas[1]).toBe('07:30');
     expect(horas[horas.length - 1]).toBe('20:30');
-    expect(horas).toHaveLength(26);
+    expect(horas).toHaveLength(28);
   });
 
-  test('Las horas finales van de 08:30 a 21:00 cada media hora', () => {
+  test('Las horas finales van de 07:30 a 21:00 cada media hora', () => {
     const horas = horarioCompartido.horasFinDisponibles();
 
-    expect(horas[0]).toBe('08:30');
+    expect(horas[0]).toBe('07:30');
     expect(horas[horas.length - 1]).toBe('21:00');
-    expect(horas).toHaveLength(26);
+    expect(horas).toHaveLength(28);
   });
 });

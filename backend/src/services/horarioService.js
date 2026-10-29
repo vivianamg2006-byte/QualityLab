@@ -1,11 +1,11 @@
 // Horario de funcionamiento para reservas (compartido entre HU3, HU4 y el frontend).
 // Módulo puro, sin dependencias, para poder probarlo de forma aislada.
 //
-// Regla del proyecto: las reservas solo pueden iniciar a partir de las 08:00 y
+// Regla del proyecto: las reservas solo pueden iniciar a partir de las 07:00 y
 // terminar a más tardar a las 21:00. Las horas se ofrecen en intervalos de
-// media hora (08:00, 08:30, 09:00, ...).
+// media hora (07:00, 07:30, 08:00, ...).
 
-const HORA_APERTURA = '08:00';
+const HORA_APERTURA = '07:00';
 const HORA_CIERRE = '21:00';
 const INTERVALO_MINUTOS = 30;
 const DURACION_MAXIMA_MINUTOS = 4 * 60; // 4 horas

@@ -1,7 +1,7 @@
-// Horario de funcionamiento para reservas (08:00 a 21:00, en intervalos de media hora).
+// Horario de funcionamiento para reservas (07:00 a 21:00, en intervalos de media hora).
 // Debe mantenerse alineado con backend/src/services/horarioService.js.
 
-export const HORA_APERTURA = '08:00'
+export const HORA_APERTURA = '07:00'
 export const HORA_CIERRE = '21:00'
 export const INTERVALO_MINUTOS = 30
 export const DURACION_MAXIMA_MINUTOS = 4 * 60
@@ -30,10 +30,10 @@ function generarHoras(desde, hasta, incluirFin) {
   return horas
 }
 
-// Horas iniciales: 08:00 ... 20:30.
+// Horas iniciales: 07:00 ... 20:30.
 export const HORAS_INICIO = generarHoras(HORA_APERTURA, HORA_CIERRE, false)
 
-// Horas finales: 08:30 ... 21:00.
+// Horas finales: 07:30 ... 21:00.
 export const HORAS_FIN = generarHoras(HORA_APERTURA, HORA_CIERRE, true).filter(
   (hora) => hora !== HORA_APERTURA
 )
