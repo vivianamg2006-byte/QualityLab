@@ -1,4 +1,6 @@
-import { obtenerToken, cerrarSesion } from './authService'
+import { obtenerToken, cerrarSesion, obtenerSesion } from './authService'
+import { LABORATORIOS_MOCK } from '../data/laboratorios'
+import { registrarLocal, eliminarLocal } from './reservasLocales'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const USAR_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
@@ -12,11 +14,8 @@ const MENSAJE_SESION_EXPIRADA =
 // El responsable NO se envía: el backend lo toma del token del usuario autenticado.
 export async function registrarReserva({ laboratorioId, fecha, horaInicio, horaFin }) {
   if (USAR_MOCK) {
-    return {
-      exito: true,
-      mensaje: 'Reserva registrada correctamente.',
-      reserva: { id: Date.now(), laboratorioId, fecha, horaInicio, horaFin, estado: 'Activa' },
-    }
+    const laboratorio = LABORATORIOS_MOCK.find((l) => l.id === Number(laboratorioId))
+    return registrarLocal({ laboratorioId, fecha, horaInicio, horaFin }, obtenerSesion(), laboratorio)
   }
 
   try {
@@ -49,4 +48,8 @@ export async function registrarReserva({ laboratorioId, fecha, horaInicio, horaF
   } catch {
     return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
   }
+}
+
+export async function eliminarReserva(id) {
+  return eliminarLocal(id, obtenerSesion())
 }

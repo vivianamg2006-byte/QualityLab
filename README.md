@@ -23,10 +23,11 @@ Actualmente se implementaron:
 7. [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario)
 8. [Pruebas unitarias](#pruebas-unitarias)
 9. [Pruebas de integración (Testcontainers)](#pruebas-de-integración-testcontainers)
-10. [Limitaciones conocidas](#limitaciones-conocidas)
-11. [Gestión del proyecto](#gestión-del-proyecto)
+10. [Calendario y reservas locales](#calendario-y-reservas-locales)
+11. [Limitaciones conocidas](#limitaciones-conocidas)
+12. [Gestión del proyecto](#gestión-del-proyecto)
 
----
+
 
 ## Arquitectura general
 
@@ -287,6 +288,7 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 |---|---|
 | Hora inicial menor a la final | La hora inicial debe ser menor que la hora final (regla ya validada desde HU4). |
 | Fecha no anterior a hoy | No se permiten reservas en fechas anteriores a la fecha actual. |
+| Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (08:00–21:00), en intervalos de media hora. |
 | Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–21:00), en intervalos de media hora. |
 | Duración máxima | Una reserva no puede superar la duración máxima de 4 horas. |
 | Mensajes de rechazo | Si alguna regla no se cumple, el sistema rechaza la reserva e informa al usuario la razón específica. |
@@ -295,8 +297,10 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
+**Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `08:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 **Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 
+**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (08:00–20:30 y 08:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
 **Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–20:30 y 07:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
 
 **Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
@@ -426,6 +430,7 @@ Casos de prueba funcionales de cada historia de usuario y del RNF1 (entradas y r
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
 | Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." |
+| Hora de inicio antes de apertura | Ej. 07:00–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 08:00 y las 21:00." |
 | Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 21:00." |
 | Hora de fin después de cierre | Ej. 19:00–21:30 | Rechaza con el mismo mensaje de horario permitido. |
 | Hora que no es múltiplo de media hora | Ej. 08:15–09:00 | Rechaza: "Las reservas se registran en intervalos de media hora (por ejemplo, 08:00 o 08:30)." |
@@ -488,6 +493,7 @@ npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-repor
 | `backend/tests/horarioValidacionService.test.js` | Validación de horario y horas disponibles (HU5) | 12 |
 | `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
 | `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
+| **Total** | | **57** |
 | **Total** | | **69** |
 
 Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
@@ -592,10 +598,25 @@ Las pruebas de integración se ejecutaron 3 veces seguidas con el mismo resultad
 
 ---
 
+## Calendario y reservas locales
+
+En el modo local (`VITE_USAR_MOCK=true`), el sistema incorpora un apartado **Calendario** en el menú principal para consultar las reservas guardadas en este navegador.
+
+- **Vista mensual:** permite cambiar de mes, seleccionar un día y filtrar por laboratorio. Cada día indica la cantidad de reservas registradas.
+- **Horas ocupadas:** el detalle del día muestra el laboratorio, el horario y el responsable. La opción **Ver horario completo del día** presenta franjas de media hora entre las 07:00 y las 21:00, con estados Libre, Ocupado o Fuera de servicio.
+- **Persistencia local:** las reservas nuevas se guardan en `localStorage`, bajo la clave `qualitylab_reservas`, y se conservan al recargar la página o cerrar sesión.
+- **Conflictos:** la consulta y el registro revisan las reservas guardadas. Un horario que se cruza con otra reserva del mismo laboratorio y fecha muestra una advertencia y no se registra. Los horarios contiguos se permiten.
+- **Eliminación:** solo el Administrador tiene la opción de eliminar una reserva, con confirmación. Al eliminarla, el horario vuelve a quedar libre.
+- **Fechas y estado:** no se consulta disponibilidad para fechas anteriores a hoy y los laboratorios fuera de servicio no se pueden reservar.
+- **Interfaz:** el calendario se adapta a distintos tamaños de pantalla y sus botones tienen un efecto de aumento suave al pasar el cursor.
+
+**Alcance:** las reservas locales se comparten entre las sesiones del mismo navegador y origen; no se sincronizan entre equipos. La validación local del rol no sustituye la autorización del backend. Con `VITE_USAR_MOCK=false`, el registro y la disponibilidad mantienen el flujo de API/SQL Server; el calendario local no muestra esas reservas del servidor.
+
 ## Limitaciones conocidas
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
 - HU6 verifica los conflictos antes de guardar, pero si dos usuarios envían el mismo horario en el mismo instante, ambas solicitudes podrían pasar la verificación. Para evitarlo por completo se recomienda una transacción con bloqueo o una restricción en la base de datos en un próximo sprint.
+- El horario de funcionamiento (08:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El horario de funcionamiento (07:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 

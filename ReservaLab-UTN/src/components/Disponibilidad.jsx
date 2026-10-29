@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { consultarDisponibilidad } from '../services/laboratorioService'
 import { HORAS_FIN, HORAS_INICIO } from '../utils/horario'
+import { fechaLocal } from '../services/reservasLocales'
 import ReservaForm from './ReservaForm'
 
 function Disponibilidad({ laboratorio, onVolver }) {
@@ -35,6 +36,10 @@ function Disponibilidad({ laboratorio, onVolver }) {
       setError('Indique la fecha, la hora inicial y la hora final.')
       return
     }
+    if (fecha < fechaLocal()) {
+      setError('No se puede consultar disponibilidad para fechas anteriores a hoy.')
+      return
+    }
     if (horaFin <= horaInicio) {
       setError('La hora final debe ser mayor que la hora inicial.')
       return
@@ -64,7 +69,7 @@ function Disponibilidad({ laboratorio, onVolver }) {
     }
   }
 
-  const puedeReservar = resultado?.disponible && !fueraDeServicio
+  const puedeReservar = resultado?.disponible && resultado.fecha >= fechaLocal() && !fueraDeServicio
 
   return (
     <section id="laboratorios" className="labs" aria-labelledby="disp-titulo">
@@ -89,18 +94,12 @@ function Disponibilidad({ laboratorio, onVolver }) {
         {laboratorio.ubicacion} — capacidad para {laboratorio.capacidad} personas
       </p>
 
-      {fueraDeServicio && (
-        <p className="labs-mensaje labs-mensaje-error" role="alert">
-          Este laboratorio está fuera de servicio actualmente, por lo que no se puede reservar.
-        </p>
-      )}
-
       {!reservaIniciada && (
         <>
           <form className="labs-form" onSubmit={manejarSubmit} noValidate>
             <label className="labs-campo">
               Fecha
-              <input type="date" value={fecha} onChange={cambiar(setFecha)} />
+              <input type="date" min={fechaLocal()} value={fecha} onChange={cambiar(setFecha)} />
             </label>
             <label className="labs-campo">
               Hora inicial
@@ -133,7 +132,7 @@ function Disponibilidad({ laboratorio, onVolver }) {
             <p className="labs-mensaje labs-mensaje-error" role="alert">{error}</p>
           )}
 
-          {resultado && (
+          {resultado && resultado.fecha >= fechaLocal() && (
             <div
               className={`labs-mensaje ${resultado.disponible ? 'labs-mensaje-ok' : 'labs-mensaje-error'}`}
               role="status"

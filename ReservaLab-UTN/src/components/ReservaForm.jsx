@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { registrarReserva } from '../services/reservaService'
 import { obtenerSesion } from '../services/authService'
 import { HORAS_FIN, HORAS_INICIO, DURACION_MAXIMA_MINUTOS } from '../utils/horario'
+import { fechaLocal } from '../services/reservasLocales'
 
 // HU-4: formulario para registrar una reserva.
 // Los datos llegan prellenados desde la consulta de disponibilidad (HU-3), pero se pueden corregir.
@@ -34,7 +35,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
 
     
     // HU-5: la fecha no puede ser anterior a hoy.
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = fechaLocal()
     if (fecha < hoy) {
       setError('No se pueden registrar reservas en fechas anteriores a la fecha actual.')
       return
@@ -103,7 +104,7 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       </label>
       <label className="labs-campo">
         Fecha
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <input type="date" min={fechaLocal()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </label>
       <label className="labs-campo">
         Hora de inicio

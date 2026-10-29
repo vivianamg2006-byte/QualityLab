@@ -1,4 +1,6 @@
 import { obtenerToken, cerrarSesion } from './authService'
+import { LABORATORIOS_MOCK } from '../data/laboratorios'
+import { buscarConflicto, fechaLocal } from './reservasLocales'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const USAR_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
@@ -9,11 +11,6 @@ const MENSAJE_SESION_EXPIRADA =
   'Su sesión expiró o no es válida. Por favor inicie sesión nuevamente.'
 
 // Datos simulados: solo se usan si VITE_USAR_MOCK=true (útil si el backend no está listo).
-const LABORATORIOS_MOCK = [
-  { id: 1, nombre: 'Laboratorio de Redes', ubicacion: 'Edificio A, piso 1', capacidad: 20, estado: 'Habilitado' },
-  { id: 2, nombre: 'Laboratorio de Software', ubicacion: 'Edificio A, piso 2', capacidad: 25, estado: 'Habilitado' },
-  { id: 3, nombre: 'Laboratorio de Hardware', ubicacion: 'Edificio B, piso 1', capacidad: 15, estado: 'Fuera de servicio' },
-]
 
 function headersAutenticados() {
   const token = obtenerToken()
@@ -77,13 +74,23 @@ export async function obtenerLaboratorios({ estado = '', ubicacion = '' } = {}) 
 
 // HU-3: GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=
 export async function consultarDisponibilidad(id, fecha, horaInicio, horaFin) {
+  if (fecha && fecha < fechaLocal()) {
+    return { exito: false, mensaje: 'No se puede consultar disponibilidad para fechas anteriores a hoy.' }
+  }
   if (USAR_MOCK) {
-    const ocupado =
-      id === 1 && fecha === '2026-10-01' && horaInicio < '10:00' && horaFin > '08:00'
-    const lab = LABORATORIOS_MOCK.find((l) => l.id === id)
+    const lab = LABORATORIOS_MOCK.find((l) => l.id === Number(id))
+    if (!lab) return { exito: false, mensaje: 'Laboratorio no encontrado.' }
+    let ocupado
+    try {
+      ocupado = buscarConflicto({ laboratorioId: id, fecha, horaInicio, horaFin })
+    } catch {
+      return { exito: false, mensaje: 'No se pudieron leer las reservas guardadas en este navegador.' }
+    }
+    const fueraDeServicio = lab?.estado !== 'Habilitado'
     return {
       exito: true,
-      disponible: !ocupado,
+      disponible: !fueraDeServicio && !ocupado,
+      ...(fueraDeServicio ? { motivo: 'FUERA_DE_SERVICIO' } : {}),
       laboratorio: { id, nombre: lab ? lab.nombre : `Laboratorio ${id}` },
       fecha,
       horaInicio,

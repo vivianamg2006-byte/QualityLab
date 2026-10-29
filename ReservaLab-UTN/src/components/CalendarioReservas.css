@@ -1,0 +1,153 @@
+.labs.calendario {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+.calendario-mes,
+.calendario-agenda,
+.calendario-horario {
+  margin-top: 1.5rem;
+  padding: 1.3rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.calendario-navegacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.calendario-navegacion h3,
+.calendario-agenda > h3 {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.calendario-cuadricula {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.calendario-semana {
+  padding: 0.5rem 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.calendario-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-height: 64px;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendario-dia:hover {
+  border-color: var(--color-primary);
+}
+
+.calendario-dia[aria-current='date'] > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.calendario-dia[aria-pressed='true'] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  background: var(--color-primary-soft);
+}
+
+.calendario-cantidad {
+  padding: 0.2rem 0.4rem;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: 6px;
+  font-size: 0.72rem;
+}
+
+.calendario-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-soft);
+  border-left: 5px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-soft);
+}
+
+.calendario-reserva h4 { margin: 0.35rem 0; }
+.calendario-hora { margin: 0; font-weight: 800; font-size: 1.15rem; }
+.calendario-confirmacion { flex-basis: 100%; }
+.calendario-confirmacion p { margin: 0 0 0.75rem; }
+.calendario-confirmacion button { margin: 0 0.5rem 0.5rem 0; }
+.calendario-eliminar { color: var(--color-danger); border-color: var(--color-danger-border); }
+.calendario-horario summary { cursor: pointer; font-weight: 700; }
+.calendario-tabla-contenedor { overflow-x: auto; margin-top: 1rem; }
+.calendario-horario table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.85rem; }
+.calendario-horario caption { text-align: left; margin-bottom: 0.75rem; color: var(--color-text-muted); }
+.calendario-horario td,
+.calendario-horario th { padding: 0.65rem; text-align: left; border: 1px solid var(--color-border); }
+.calendario-ocupado { color: var(--color-danger); background: var(--color-danger-bg); font-weight: 700; }
+.calendario-libre { color: var(--color-success); background: var(--color-success-bg); }
+.calendario-off { color: var(--color-text-muted); background: var(--color-surface-soft); }
+
+.calendario button {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .calendario button:hover:not(:disabled) {
+    position: relative;
+    z-index: 1;
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: var(--shadow-button);
+  }
+
+  .calendario-dia:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+}
+
+.calendario button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.calendario button:active:not(:disabled) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calendario button { transition: none; }
+  .calendario button:hover:not(:disabled),
+  .calendario button:active:not(:disabled) { transform: none; }
+}
+
+@media (max-width: 640px) {
+  .calendario-mes, .calendario-agenda, .calendario-horario { padding: 0.75rem; }
+  .calendario-cuadricula { gap: 0.2rem; }
+  .calendario-dia { min-height: 54px; padding: 0.4rem; }
+  .calendario-etiqueta { display: none; }
+  .calendario-navegacion h3 { font-size: 1rem; text-align: center; }
+  .calendario-navegacion button { padding: 0.5rem 0.75rem; }
+}

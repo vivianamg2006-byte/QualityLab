@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
+import CalendarioReservas from './CalendarioReservas'
 import ThemeToggle from './ThemeToggle'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
@@ -66,6 +67,12 @@ function Dashboard({ usuario, onLogout }) {
                   <span>Laboratorios</span>
                 </button>
               </li>
+              <li>
+                <button type="button" aria-current={seccion === 'calendario' ? 'page' : undefined} onClick={() => mostrarSeccion('calendario')}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18M8 15h2M14 15h2" /></svg>
+                  <span>Calendario</span>
+                </button>
+              </li>
             </ul>
           </nav>
 
@@ -112,6 +119,7 @@ function Dashboard({ usuario, onLogout }) {
             {seccion === 'laboratorios' && verDetalleLab && (
               <li aria-current="page">Disponibilidad</li>
             )}
+            {seccion === 'calendario' && <li aria-current="page">Calendario</li>}
           </ol>
         </nav>
         {seccion === 'inicio' && (
@@ -152,17 +160,16 @@ function Dashboard({ usuario, onLogout }) {
                 </h3>
                 <p className="dashboard-card-text">
                   {esAdministrador
-                    ? 'Las funcionalidades administrativas estarán disponibles en próximos sprints. Mientras tanto, puede reservar laboratorios.'
-                    : 'Consulte la disponibilidad de los laboratorios y registre sus reservas.'}
+                    ? 'Consulte el calendario y elimine reservas para liberar los horarios de los laboratorios.'
+                    : 'Consulte los horarios ocupados en el calendario y registre sus reservas.'}
                 </p>
-                <span className="dashboard-tag">Próximamente</span>
                 <button
                   type="button"
                   className="dashboard-card-action"
-                  onClick={() => mostrarSeccion('laboratorios')}
+                  onClick={() => mostrarSeccion('calendario')}
                 >
                   <IconoLaboratorio />
-                  <span>Ver laboratorios</span>
+                  <span>Ver calendario</span>
                 </button>
               </article>
 
@@ -197,6 +204,7 @@ function Dashboard({ usuario, onLogout }) {
         <div className="dashboard-labs-view" hidden={seccion !== 'laboratorios'}>
           <Laboratorios ref={laboratoriosRef} onDetalleCambio={setVerDetalleLab} />
         </div>
+        {seccion === 'calendario' && <CalendarioReservas usuario={usuario} />}
       </main>
     </div>
   )

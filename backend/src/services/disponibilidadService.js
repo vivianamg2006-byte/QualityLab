@@ -52,6 +52,11 @@ async function consultar(laboratorioId, fecha, horaInicio, horaFin) {
     };
   }
 
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Costa_Rica' }).format(new Date());
+  if (fecha < hoy) {
+    return { exito: false, mensaje: 'No se puede consultar disponibilidad para fechas anteriores a hoy.' };
+  }
+
   if (aMinutos(horaFin) <= aMinutos(horaInicio)) {
     return {
       exito: false,
