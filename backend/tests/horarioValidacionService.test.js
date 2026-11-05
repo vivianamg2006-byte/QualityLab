@@ -148,6 +148,6 @@ describe('Horario compartido - horas disponibles', () => {
 
     expect(horas[0]).toBe('07:30');
     expect(horas[horas.length - 1]).toBe('21:00');
-    expect(horas).toHaveLength(29);
+    expect(horas).toHaveLength(28);
   });
 });
