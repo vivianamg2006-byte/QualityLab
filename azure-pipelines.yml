@@ -1,0 +1,78 @@
+# Pipeline de integración continua - QualityLab (ISW-622, Taller IV)
+# Se ejecuta al integrar en main y como Build Validation de los Pull Requests hacia main.
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none # En Azure Repos los PR se validan mediante la política de rama (Build Validation), no con este bloque.
+
+pool:
+  vmImage: ubuntu-latest # Trae Docker preinstalado, necesario para Testcontainers.
+
+variables:
+  NODE_VERSION: '22.x'
+  JEST_JUNIT_OUTPUT_DIR: '$(System.DefaultWorkingDirectory)/test-results'
+
+steps:
+  - task: NodeTool@0
+    displayName: 'Instalar Node.js $(NODE_VERSION)'
+    inputs:
+      versionSpec: $(NODE_VERSION)
+
+  # ---------- Backend: restauración y pruebas unitarias ----------
+  - script: npm ci
+    displayName: 'Backend: restaurar dependencias'
+    workingDirectory: backend
+
+  - script: npm test -- --ci --reporters=default --reporters=jest-junit
+    displayName: 'Backend: pruebas unitarias'
+    workingDirectory: backend
+    env:
+      JEST_JUNIT_OUTPUT_NAME: 'unit-tests.xml'
+      JEST_JUNIT_SUITE_NAME: 'Pruebas unitarias'
+
+  # ---------- Backend: pruebas de integración con Testcontainers ----------
+  - script: |
+      docker version
+      docker pull mcr.microsoft.com/mssql/server:2022-latest
+    displayName: 'Verificar Docker y descargar imagen de SQL Server'
+
+  - script: npm run test:integration -- --ci --reporters=default --reporters=jest-junit
+    displayName: 'Backend: pruebas de integración (Testcontainers)'
+    workingDirectory: backend
+    env:
+      JEST_JUNIT_OUTPUT_NAME: 'integration-tests.xml'
+      JEST_JUNIT_SUITE_NAME: 'Pruebas de integración'
+
+  # ---------- Frontend: restauración y compilación Release ----------
+  - script: npm ci
+    displayName: 'Frontend: restaurar dependencias'
+    workingDirectory: ReservaLab-UTN
+
+  - script: npm run build
+    displayName: 'Frontend: compilación de producción (Release)'
+    workingDirectory: ReservaLab-UTN
+
+  # ---------- Publicación de resultados (pestaña Tests) ----------
+  # condition: succeededOrFailed() publica los resultados aunque una prueba falle.
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados: pruebas unitarias'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'JUnit'
+      testResultsFiles: 'unit-tests.xml'
+      searchFolder: '$(JEST_JUNIT_OUTPUT_DIR)'
+      testRunTitle: 'Pruebas unitarias'
+      failTaskOnFailedTests: true
+
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados: pruebas de integración'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'JUnit'
+      testResultsFiles: 'integration-tests.xml'
+      searchFolder: '$(JEST_JUNIT_OUTPUT_DIR)'
+      testRunTitle: 'Pruebas de integración'
+      failTaskOnFailedTests: true
