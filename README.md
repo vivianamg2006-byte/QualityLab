@@ -23,9 +23,10 @@ Actualmente se implementaron:
 7. [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario)
 8. [Pruebas unitarias](#pruebas-unitarias)
 9. [Pruebas de integración (Testcontainers)](#pruebas-de-integración-testcontainers)
-10. [Calendario y reservas locales](#calendario-y-reservas-locales)
-11. [Limitaciones conocidas](#limitaciones-conocidas)
-12. [Gestión del proyecto](#gestión-del-proyecto)
+10. [Integración continua (CI)](#integración-continua-ci)
+11. [Calendario y reservas locales](#calendario-y-reservas-locales)
+12. [Limitaciones conocidas](#limitaciones-conocidas)
+13. [Gestión del proyecto](#gestión-del-proyecto)
 
 
 
@@ -140,6 +141,8 @@ npm run test:integration # pruebas de integración (requieren Docker)
 ```
 
 El detalle de cada prueba está en la secciones de [pruebas unitarias](#pruebas-unitarias) y [pruebas de integración](#pruebas-de-integración-testcontainers).
+
+Estas mismas pruebas se ejecutan automáticamente en el pipeline de [integración continua](#integración-continua-ci) en cada Pull Request hacia `main`.
 
 **Notas de deployment**
 
@@ -288,7 +291,6 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 |---|---|
 | Hora inicial menor a la final | La hora inicial debe ser menor que la hora final (regla ya validada desde HU4). |
 | Fecha no anterior a hoy | No se permiten reservas en fechas anteriores a la fecha actual. |
-| Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (08:00–21:00), en intervalos de media hora. |
 | Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–21:00), en intervalos de media hora. |
 | Duración máxima | Una reserva no puede superar la duración máxima de 4 horas. |
 | Mensajes de rechazo | Si alguna regla no se cumple, el sistema rechaza la reserva e informa al usuario la razón específica. |
@@ -297,10 +299,8 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
-**Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `08:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 **Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 
-**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (08:00–20:30 y 08:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
 **Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–20:30 y 07:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
 
 **Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
@@ -430,7 +430,6 @@ Casos de prueba funcionales de cada historia de usuario y del RNF1 (entradas y r
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
 | Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." |
-| Hora de inicio antes de apertura | Ej. 07:00–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 08:00 y las 21:00." |
 | Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 21:00." |
 | Hora de fin después de cierre | Ej. 19:00–21:30 | Rechaza con el mismo mensaje de horario permitido. |
 | Hora que no es múltiplo de media hora | Ej. 08:15–09:00 | Rechaza: "Las reservas se registran en intervalos de media hora (por ejemplo, 08:00 o 08:30)." |
@@ -493,7 +492,6 @@ npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-repor
 | `backend/tests/horarioValidacionService.test.js` | Validación de horario y horas disponibles (HU5) | 12 |
 | `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
 | `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
-| **Total** | | **57** |
 | **Total** | | **69** |
 
 Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
@@ -598,6 +596,67 @@ Las pruebas de integración se ejecutaron 3 veces seguidas con el mismo resultad
 
 ---
 
+## Integración continua (CI)
+
+El proyecto usa **Azure Pipelines** como pipeline de integración continua. La definición está en `azure-pipelines.yml`, en la raíz del repositorio.
+
+### Cómo funciona
+
+El pipeline se ejecuta en un agente de Microsoft (`ubuntu-latest`) en dos situaciones:
+
+- **En cada Pull Request hacia `main`**, mediante la política de rama *Build Validation*.
+- **En cada cambio integrado en `main`**, mediante el `trigger` del archivo YAML.
+
+Pasos que ejecuta, en orden:
+
+| # | Paso | Qué hace |
+|---|------|----------|
+| 1 | Instalar Node.js | Prepara Node.js 22 en el agente |
+| 2 | Backend: `npm ci` | Restaura las dependencias del backend |
+| 3 | Backend: pruebas unitarias | Ejecuta `npm test` (Jest, sin base de datos) |
+| 4 | Verificar Docker | Comprueba Docker y descarga la imagen de SQL Server 2022 |
+| 5 | Backend: pruebas de integración | Ejecuta `npm run test:integration` con Testcontainers |
+| 6 | Frontend: `npm ci` y `npm run build` | Restaura dependencias y compila en modo producción |
+| 7 | Publicar resultados | Publica los resultados de Jest (JUnit) en la pestaña **Tests** |
+
+Si cualquier paso falla, el pipeline termina en rojo y no continúa con los pasos siguientes.
+
+### Dependencias de ejecución
+
+- **Node.js 22** y **npm** (instalados por el pipeline).
+- **Docker**, necesario para las pruebas de integración con Testcontainers. En el pipeline ya viene incluido en el agente de Microsoft. Para ejecutar las pruebas de integración en una computadora local se necesita Docker Desktop abierto.
+- **jest-junit**, dependencia de desarrollo del backend que genera los reportes que Azure DevOps muestra en la pestaña **Tests**.
+
+### Política de integración en `main`
+
+La rama `main` está protegida con las siguientes políticas:
+
+- No se puede hacer push directo: todo cambio entra mediante **Pull Request**.
+- **Build Validation** obligatoria: el pipeline debe terminar en verde (pruebas unitarias, de integración y compilación del frontend).
+- **Mínimo 1 revisor** que apruebe; el autor del PR no puede aprobar sus propios cambios.
+- **Los comentarios del PR deben estar resueltos** antes de completarlo.
+- Ningún usuario tiene permiso de omitir las políticas (*Bypass policies* en Deny).
+- Las ramas `feature/*` no tienen estas restricciones, para poder trabajar con libertad.
+
+### Flujo de trabajo
+
+1. Crear una rama `feature/<nombre>` desde `main`.
+2. Hacer commits referenciando el work item (por ejemplo, `#13 #4: descripción`).
+3. Subir la rama y abrir un Pull Request hacia `main`, vinculando los work items.
+4. Esperar a que el pipeline termine en verde y que un compañero apruebe.
+5. Completar el PR y borrar la rama.
+
+### Evidencia de la validación
+
+Se comprobó la política con un Pull Request real (`feature/validacion-ci`):
+
+- **Build #20261105.2:** falló al alterar a propósito una prueba unitaria (68 de 69 pruebas aprobadas). El PR quedó bloqueado.
+- **Build #20261105.3:** tras corregir la prueba, el pipeline pasó con las **84 pruebas** (69 unitarias + 15 de integración) aprobadas.
+- El PR fue aprobado por otro integrante del equipo y completado con eliminación de la rama de origen.
+
+---
+
+
 ## Calendario y reservas locales
 
 En el modo local (`VITE_USAR_MOCK=true`), el sistema incorpora un apartado **Calendario** en el menú principal para consultar las reservas guardadas en este navegador.
@@ -616,7 +675,6 @@ En el modo local (`VITE_USAR_MOCK=true`), el sistema incorpora un apartado **Cal
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
 - HU6 verifica los conflictos antes de guardar, pero si dos usuarios envían el mismo horario en el mismo instante, ambas solicitudes podrían pasar la verificación. Para evitarlo por completo se recomienda una transacción con bloqueo o una restricción en la base de datos en un próximo sprint.
-- El horario de funcionamiento (08:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El horario de funcionamiento (07:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
