@@ -124,7 +124,41 @@ async function listarMisReservas(usuarioAutenticado) {
   return { exito: true, reservas };
 }
 
+// HU8 - Cancelar una reserva.
+// Puede cancelar el dueño de la reserva o un Administrador. No se borra: pasa a 'Cancelada'.
+// Orden de validación: sesión -> id válido -> existe (404) -> permiso (403) -> no cancelada (409).
+async function cancelar(id, usuarioAutenticado) {
+  if (!usuarioAutenticado || !usuarioAutenticado.usuario) {
+    return error('NO_AUTENTICADO', 'Debe iniciar sesión para cancelar una reserva.');
+  }
+
+  const idReserva = Number(id);
+  if (!Number.isInteger(idReserva) || idReserva <= 0) {
+    return error('VALIDACION', 'El identificador de la reserva no es válido.');
+  }
+
+  const reserva = await reservaRepository.buscarPorId(idReserva);
+  if (!reserva) {
+    return error('NO_ENCONTRADO', 'Reserva no encontrada.');
+  }
+
+  const esDueno = reserva.responsable === usuarioAutenticado.usuario;
+  const esAdministrador = usuarioAutenticado.rol === 'Administrador';
+  if (!esDueno && !esAdministrador) {
+    return error('NO_AUTORIZADO', 'No tiene permiso para cancelar esta reserva.');
+  }
+
+  if (reserva.estado === 'Cancelada') {
+    return error('YA_CANCELADA', 'La reserva ya está cancelada.');
+  }
+
+  const reservaCancelada = await reservaRepository.cancelar(idReserva);
+
+  return { exito: true, mensaje: 'Reserva cancelada correctamente.', reserva: reservaCancelada };
+}
+
 module.exports = {
   registrar,
   listarMisReservas,
+  cancelar
 };

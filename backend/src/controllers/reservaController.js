@@ -7,6 +7,8 @@ const CODIGOS_HTTP = {
   NO_ENCONTRADO: 404,
   FUERA_DE_SERVICIO: 400,
   CONFLICTO: 409,
+  NO_AUTORIZADO: 403,
+  YA_CANCELADA: 409,
 };
 
 async function registrar(req, res) {
@@ -46,7 +48,28 @@ async function listarMisReservas(req, res) {
   }
 }
 
+// HU8: PATCH /api/reservas/:id/cancelar
+async function cancelar(req, res) {
+  try {
+    const resultado = await reservaService.cancelar(req.params.id, req.usuario);
+
+    if (!resultado.exito) {
+      return res
+        .status(CODIGOS_HTTP[resultado.tipo] || 400)
+        .json({ mensaje: resultado.mensaje });
+    }
+
+    return res
+      .status(200)
+      .json({ mensaje: resultado.mensaje, reserva: resultado.reserva });
+  } catch (err) {
+    console.error('Error al cancelar la reserva:', err.message);
+    return res.status(500).json({ mensaje: 'Error al cancelar la reserva.' });
+  }
+}
+
 module.exports = {
   registrar,
   listarMisReservas,
+  cancelar,
 };

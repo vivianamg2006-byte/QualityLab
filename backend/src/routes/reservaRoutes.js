@@ -119,4 +119,35 @@ router.post('/', reservaController.registrar);
  */
 router.get('/mis-reservas', reservaController.listarMisReservas);
 
+/**
+ * @swagger
+ * /api/reservas/{id}/cancelar:
+ *   patch:
+ *     summary: Cancela una reserva (HU8)
+ *     description: >
+ *       No elimina la reserva: cambia su estado a "Cancelada", por lo que deja de bloquear el horario.
+ *       Puede cancelarla su responsable o un usuario con rol Administrador.
+ *     tags: [Reservas]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Reserva cancelada correctamente
+ *       400:
+ *         description: Identificador de reserva inválido
+ *       401:
+ *         description: Sin sesión o token inválido/expirado
+ *       403:
+ *         description: El usuario no es el responsable de la reserva ni administrador
+ *       404:
+ *         description: Reserva no encontrada
+ *       409:
+ *         description: La reserva ya estaba cancelada
+ */
+router.patch('/:id/cancelar', reservaController.cancelar);
+
 module.exports = router;

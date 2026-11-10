@@ -71,8 +71,52 @@ async function buscarPorResponsable(responsable) {
   return resultado.recordset;
 }
 
+// HU8: busca una reserva por id (para validar existencia, dueño y estado antes de cancelar).
+async function buscarPorId(id) {
+  const pool = await getPool();
+  const resultado = await pool
+    .request()
+    .input('id', sql.Int, Number(id))
+    .query(
+      `SELECT Id AS id,
+              LaboratorioId AS laboratorioId,
+              CONVERT(varchar(10), Fecha, 23) AS fecha,
+              CONVERT(varchar(5), HoraInicio, 108) AS horaInicio,
+              CONVERT(varchar(5), HoraFin, 108) AS horaFin,
+              Estado AS estado,
+              Responsable AS responsable
+       FROM Reservas
+       WHERE Id = @id`
+    );
+  return resultado.recordset[0];
+}
+
+// HU8: cancela una reserva. NO la borra: solo cambia el estado a 'Cancelada',
+// así deja de bloquear el horario (las consultas de HU3/HU6 excluyen las canceladas).
+async function cancelar(id) {
+  const pool = await getPool();
+  const resultado = await pool
+    .request()
+    .input('id', sql.Int, Number(id))
+    .query(
+      `UPDATE Reservas
+       SET Estado = 'Cancelada'
+       OUTPUT INSERTED.Id AS id,
+              INSERTED.LaboratorioId AS laboratorioId,
+              CONVERT(varchar(10), INSERTED.Fecha, 23) AS fecha,
+              CONVERT(varchar(5), INSERTED.HoraInicio, 108) AS horaInicio,
+              CONVERT(varchar(5), INSERTED.HoraFin, 108) AS horaFin,
+              INSERTED.Estado AS estado,
+              INSERTED.Responsable AS responsable
+       WHERE Id = @id`
+    );
+  return resultado.recordset[0];
+}
+
 module.exports = {
   buscarActivasPorLaboratorioYFecha,
   crear,
   buscarPorResponsable,
+  buscarPorId,
+  cancelar,
 };

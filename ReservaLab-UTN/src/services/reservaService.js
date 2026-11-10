@@ -87,3 +87,34 @@ export async function obtenerMisReservas() {
 export async function eliminarReserva(id) {
   return eliminarLocal(id, obtenerSesion())
 }
+
+// HU-8: PATCH /api/reservas/:id/cancelar
+// El backend valida que el usuario sea el dueño de la reserva o administrador.
+export async function cancelarReserva(id) {
+  if (USAR_MOCK) {
+    return eliminarReserva(id)
+  }
+
+  try {
+    const token = obtenerToken()
+    const respuesta = await fetch(`${API_URL}/api/reservas/${id}/cancelar`, {
+      method: 'PATCH',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+
+    if (respuesta.status === 401) {
+      cerrarSesion()
+      return { exito: false, mensaje: MENSAJE_SESION_EXPIRADA, sesionExpirada: true }
+    }
+
+    const datos = await respuesta.json().catch(() => ({}))
+
+    if (respuesta.ok) {
+      return { exito: true, mensaje: datos.mensaje, reserva: datos.reserva }
+    }
+
+    return { exito: false, mensaje: datos.mensaje || 'No se pudo cancelar la reserva.' }
+  } catch {
+    return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
+  }
+}
