@@ -2,7 +2,8 @@
 // Módulo puro, sin dependencias de Express ni de otros servicios: se puede
 // probar de forma aislada llamando validarHorarioReserva() directamente.
 //
-// Horario permitido: de 08:00 a 21:00, en intervalos de media hora.
+// Horario permitido: de 07:00 a 19:00, en intervalos de media hora
+// (los límites se toman de horarioService.js, único lugar donde se definen).
 
 const {
   aMinutos,

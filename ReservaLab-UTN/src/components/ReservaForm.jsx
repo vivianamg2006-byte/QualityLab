@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { registrarReserva } from '../services/reservaService'
 import { obtenerSesion } from '../services/authService'
-import { HORAS_FIN, HORAS_INICIO, DURACION_MAXIMA_MINUTOS } from '../utils/horario'
+import { HORAS_FIN, HORAS_INICIO, HORA_APERTURA, HORA_CIERRE, DURACION_MAXIMA_MINUTOS } from '../utils/horario'
 import { fechaLocal } from '../services/reservasLocales'
 
 // HU-4: formulario para registrar una reserva.
@@ -41,9 +41,9 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
       return
     }
 
-    // HU-5: horario permitido del laboratorio (7:00 a 21:00).
-    if (horaInicio < '07:00' || horaFin > '21:00') {
-      setError('El laboratorio solo puede reservarse entre las 07:00 y las 21:00.')
+    // HU-5: horario permitido del laboratorio (07:00 a 19:00, constantes de utils/horario.js).
+    if (horaInicio < HORA_APERTURA || horaFin > HORA_CIERRE) {
+      setError(`El laboratorio solo puede reservarse entre las ${HORA_APERTURA} y las ${HORA_CIERRE}.`)
       return
     }
 

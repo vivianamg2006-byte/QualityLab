@@ -73,4 +73,50 @@ const router = express.Router();
  */
 router.post('/', reservaController.registrar);
 
+/**
+ * @swagger
+ * /api/reservas/mis-reservas:
+ *   get:
+ *     summary: Lista las reservas del usuario autenticado (HU7)
+ *     description: >
+ *       Devuelve únicamente las reservas cuyo responsable es el usuario del token JWT,
+ *       tanto activas como canceladas, ordenadas por fecha y hora de inicio.
+ *     tags: [Reservas]
+ *     responses:
+ *       200:
+ *         description: Lista de reservas del usuario (vacía si no tiene reservas)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                   laboratorioId:
+ *                     type: integer
+ *                   laboratorio:
+ *                     type: string
+ *                     example: Laboratorio de Redes
+ *                   fecha:
+ *                     type: string
+ *                     example: "2026-10-20"
+ *                   horaInicio:
+ *                     type: string
+ *                     example: "08:00"
+ *                   horaFin:
+ *                     type: string
+ *                     example: "10:00"
+ *                   estado:
+ *                     type: string
+ *                     enum: [Activa, Cancelada]
+ *                   responsable:
+ *                     type: string
+ *                     example: juan
+ *       401:
+ *         description: Sin sesión o token inválido/expirado
+ */
+router.get('/mis-reservas', reservaController.listarMisReservas);
+
 module.exports = router;

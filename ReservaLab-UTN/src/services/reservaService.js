@@ -1,6 +1,6 @@
 import { obtenerToken, cerrarSesion, obtenerSesion } from './authService'
 import { LABORATORIOS_MOCK } from '../data/laboratorios'
-import { registrarLocal, eliminarLocal } from './reservasLocales'
+import { registrarLocal, eliminarLocal, leerReservasDeUsuario } from './reservasLocales'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const USAR_MOCK = import.meta.env.VITE_USAR_MOCK === 'true'
@@ -45,6 +45,40 @@ export async function registrarReserva({ laboratorioId, fecha, horaInicio, horaF
       mensaje: datos.mensaje || 'No se pudo registrar la reserva.',
       conflicto: respuesta.status === 409,
     }
+  } catch {
+    return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
+  }
+}
+
+// HU-7: GET /api/reservas/mis-reservas
+// El backend filtra por el usuario del token: el frontend no envía ningún usuario.
+export async function obtenerMisReservas() {
+  if (USAR_MOCK) {
+    try {
+      return { exito: true, reservas: leerReservasDeUsuario(obtenerSesion()?.usuario) }
+    } catch {
+      return { exito: false, mensaje: 'No se pudieron leer las reservas guardadas en este navegador.' }
+    }
+  }
+
+  try {
+    const token = obtenerToken()
+    const respuesta = await fetch(`${API_URL}/api/reservas/mis-reservas`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+
+    if (respuesta.status === 401) {
+      cerrarSesion()
+      return { exito: false, mensaje: MENSAJE_SESION_EXPIRADA, sesionExpirada: true }
+    }
+
+    const datos = await respuesta.json().catch(() => ({}))
+
+    if (respuesta.ok) {
+      return { exito: true, reservas: Array.isArray(datos) ? datos : [] }
+    }
+
+    return { exito: false, mensaje: datos.mensaje || 'No se pudieron cargar sus reservas.' }
   } catch {
     return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
   }

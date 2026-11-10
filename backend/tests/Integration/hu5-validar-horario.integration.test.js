@@ -70,7 +70,7 @@ describe('HU-5 - Validar horario de reserva (integración con SQL Server)', () =
     test.each([
         ['duración de exactamente 4 horas', '08:00', '12:00'],
         ['inicio justo a la apertura (07:00)', '07:00', '09:00'],
-        ['fin justo al cierre (21:00)', '19:00', '21:00'],
+        ['fin justo al cierre (19:00)', '17:00', '19:00'],
     ])('I-HU5-01 - Acepta y persiste una reserva con %s', async (_nombre, horaInicio, horaFin) => {
         // Arrange
         const fecha = fechaFutura();
@@ -102,7 +102,8 @@ describe('HU-5 - Validar horario de reserva (integración con SQL Server)', () =
     test.each([
         ['fecha anterior a hoy', () => ({ fecha: fechaPasada(), horaInicio: '08:00', horaFin: '10:00' }), /anteriores/i],
         ['inicio antes de la apertura (06:00)', () => ({ fecha: fechaFutura(), horaInicio: '06:00', horaFin: '08:00' }), /07:00/],
-        ['fin después del cierre (22:00)', () => ({ fecha: fechaFutura(), horaInicio: '20:00', horaFin: '22:00' }), /21:00/],
+        ['fin después del cierre (20:00)', () => ({ fecha: fechaFutura(), horaInicio: '18:00', horaFin: '20:00' }), /19:00/],
+        ['fin un minuto después del cierre (19:01)', () => ({ fecha: fechaFutura(), horaInicio: '18:00', horaFin: '19:01' }), /19:00/],
         ['duración mayor a 4 horas (5 h)', () => ({ fecha: fechaFutura(), horaInicio: '08:00', horaFin: '13:00' }), /4 horas/i],
         ['duración apenas mayor a 4 horas (4 h 30 min)', () => ({ fecha: fechaFutura(), horaInicio: '08:00', horaFin: '12:30' }), /4 horas/i],
     ])('I-HU5-02 - Rechaza y no guarda nada: %s', async (_nombre, construirDatos, mensajeEsperado) => {

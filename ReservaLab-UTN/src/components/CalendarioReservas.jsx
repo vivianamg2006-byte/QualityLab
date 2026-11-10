@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { obtenerLaboratorios } from '../services/laboratorioService'
 import { eliminarReserva } from '../services/reservaService'
 import { fechaLocal, leerReservas, RESERVAS_EVENTO, RESERVAS_KEY } from '../services/reservasLocales'
-import { HORAS_INICIO } from '../utils/horario'
+import { HORAS_INICIO, HORA_APERTURA, HORA_CIERRE } from '../utils/horario'
 import './CalendarioReservas.css'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -174,7 +174,7 @@ function CalendarioReservas({ usuario }) {
 
       {!estado.error && labsVisibles.length > 0 && (
         <details className="calendario-horario">
-          <summary>Ver horario completo del día (07:00–21:00)</summary>
+          <summary>Ver horario completo del día ({HORA_APERTURA}–{HORA_CIERRE})</summary>
           <div className="calendario-tabla-contenedor">
             <table>
               <caption>Franjas de media hora para el día seleccionado</caption>
@@ -182,7 +182,7 @@ function CalendarioReservas({ usuario }) {
               <tbody>
                 {HORAS_INICIO.map((hora, i) => (
                   <tr key={hora}>
-                    <th scope="row">{hora}–{HORAS_INICIO[i + 1] || '21:00'}</th>
+                    <th scope="row">{hora}–{HORAS_INICIO[i + 1] || HORA_CIERRE}</th>
                     {labsVisibles.map((l) => {
                       const ocupada = reservasDia.some((r) => r.laboratorioId === l.id && r.horaInicio <= hora && hora < r.horaFin)
                       const deshabilitado = l.estado !== 'Habilitado'

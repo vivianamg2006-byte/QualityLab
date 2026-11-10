@@ -47,7 +47,32 @@ async function crear({ laboratorioId, fecha, horaInicio, horaFin, responsable })
   return resultado.recordset[0];
 }
 
+// HU7: devuelve TODAS las reservas (activas y canceladas) cuyo responsable es el usuario indicado,
+// ordenadas por fecha y hora de inicio. Incluye el nombre del laboratorio para mostrarlo en la lista.
+async function buscarPorResponsable(responsable) {
+  const pool = await getPool();
+  const resultado = await pool
+    .request()
+    .input('responsable', sql.NVarChar(50), responsable)
+    .query(
+      `SELECT r.Id AS id,
+              r.LaboratorioId AS laboratorioId,
+              l.Nombre AS laboratorio,
+              CONVERT(varchar(10), r.Fecha, 23) AS fecha,
+              CONVERT(varchar(5), r.HoraInicio, 108) AS horaInicio,
+              CONVERT(varchar(5), r.HoraFin, 108) AS horaFin,
+              r.Estado AS estado,
+              r.Responsable AS responsable
+       FROM Reservas r
+       INNER JOIN Laboratorios l ON l.Id = r.LaboratorioId
+       WHERE r.Responsable = @responsable
+       ORDER BY r.Fecha ASC, r.HoraInicio ASC, r.Id ASC`
+    );
+  return resultado.recordset;
+}
+
 module.exports = {
   buscarActivasPorLaboratorioYFecha,
   crear,
+  buscarPorResponsable,
 };

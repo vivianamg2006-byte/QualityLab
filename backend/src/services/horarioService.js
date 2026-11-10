@@ -2,11 +2,11 @@
 // Módulo puro, sin dependencias, para poder probarlo de forma aislada.
 //
 // Regla del proyecto: las reservas solo pueden iniciar a partir de las 07:00 y
-// terminar a más tardar a las 21:00. Las horas se ofrecen en intervalos de
+// terminar a más tardar a las 19:00. Las horas se ofrecen en intervalos de
 // media hora (07:00, 07:30, 08:00, ...).
 
 const HORA_APERTURA = '07:00';
-const HORA_CIERRE = '21:00';
+const HORA_CIERRE = '19:00';
 const INTERVALO_MINUTOS = 30;
 const DURACION_MAXIMA_MINUTOS = 4 * 60; // 4 horas
 
@@ -22,7 +22,7 @@ function aHora(minutos) {
 }
 
 // Genera las horas válidas (en incrementos de media hora) entre dos límites.
-// incluirFin = true añade el límite superior (para la hora final: incluye 21:00).
+// incluirFin = true añade el límite superior (para la hora final: incluye 19:00).
 function generarHoras(desde = HORA_APERTURA, hasta = HORA_CIERRE, incluirFin = true) {
     const inicio = aMinutos(desde);
     const limite = aMinutos(hasta);
@@ -36,12 +36,12 @@ function generarHoras(desde = HORA_APERTURA, hasta = HORA_CIERRE, incluirFin = t
     return horas;
 }
 
-// Horas iniciales: 08:00 ... 20:30 (debe quedar al menos media hora para terminar).
+// Horas iniciales: 07:00 ... 18:30 (debe quedar al menos media hora para terminar).
 function horasInicioDisponibles() {
     return generarHoras(HORA_APERTURA, HORA_CIERRE, false);
 }
 
-// Horas finales: 08:30 ... 21:00.
+// Horas finales: 07:30 ... 19:00.
 function horasFinDisponibles() {
     return generarHoras(HORA_APERTURA, HORA_CIERRE, true).filter(
         (hora) => hora !== HORA_APERTURA
