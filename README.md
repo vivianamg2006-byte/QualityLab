@@ -291,7 +291,11 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 |---|---|
 | Hora inicial menor a la final | La hora inicial debe ser menor que la hora final (regla ya validada desde HU4). |
 | Fecha no anterior a hoy | No se permiten reservas en fechas anteriores a la fecha actual. |
+<<<<<<< HEAD
 | Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–19:00), en intervalos de media hora. |
+=======
+| Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–21:00), en intervalos de media hora. |
+>>>>>>> origin/main
 | Duración máxima | Una reserva no puede superar la duración máxima de 4 horas. |
 | Mensajes de rechazo | Si alguna regla no se cumple, el sistema rechaza la reserva e informa al usuario la razón específica. |
 | Validación en frontend y backend | El frontend valida de forma anticipada, para una respuesta inmediata; el backend valida de forma autoritativa, ya que es la validación que realmente protege los datos. |
@@ -299,9 +303,15 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
+<<<<<<< HEAD
 **Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `19:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 
 **Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–18:30 y 07:30–19:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
+=======
+**Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
+
+**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–20:30 y 07:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
+>>>>>>> origin/main
 
 **Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
 
@@ -430,8 +440,13 @@ Casos de prueba funcionales de cada historia de usuario y del RNF1 (entradas y r
 | Prueba | Entrada | Resultado esperado |
 |---|---|---|
 | Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." |
+<<<<<<< HEAD
 | Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 19:00." |
 | Hora de fin después de cierre | Ej. 18:30–19:30 | Rechaza con el mismo mensaje de horario permitido. |
+=======
+| Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 21:00." |
+| Hora de fin después de cierre | Ej. 19:00–21:30 | Rechaza con el mismo mensaje de horario permitido. |
+>>>>>>> origin/main
 | Hora que no es múltiplo de media hora | Ej. 08:15–09:00 | Rechaza: "Las reservas se registran en intervalos de media hora (por ejemplo, 08:00 o 08:30)." |
 | Duración mayor a 4 horas | Ej. 08:00–12:30 | Rechaza: "Una reserva no puede superar la duración máxima de 4 horas." |
 | Reserva válida dentro de todos los límites | Fecha futura, 08:00–12:00 (4 horas exactas) | La reserva se registra correctamente (201) y se muestra la confirmación. |
@@ -529,8 +544,12 @@ npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-repor
 | `backend/tests/horarioValidacionService.test.js` | Validación de horario (07:00–19:00) y horas disponibles (HU5) | 16 |
 | `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
 | `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
+<<<<<<< HEAD
 | `backend/tests/misReservas.test.js` | Consulta de mis reservas: servicio, controlador y ruta protegida (HU7) | 18 |
 | **Total** | | **91** |
+=======
+| **Total** | | **69** |
+>>>>>>> origin/main
 
 Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
 
@@ -729,7 +748,11 @@ En el modo local (`VITE_USAR_MOCK=true`), el sistema incorpora un apartado **Cal
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
 - HU6 verifica los conflictos antes de guardar, pero si dos usuarios envían el mismo horario en el mismo instante, ambas solicitudes podrían pasar la verificación. Para evitarlo por completo se recomienda una transacción con bloqueo o una restricción en la base de datos en un próximo sprint.
+<<<<<<< HEAD
 - El horario de funcionamiento (07:00–19:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
+=======
+- El horario de funcionamiento (07:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
+>>>>>>> origin/main
 - El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
 
 ---
