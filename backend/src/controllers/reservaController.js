@@ -28,6 +28,25 @@ async function registrar(req, res) {
   }
 }
 
+// HU7: GET /api/reservas/mis-reservas
+async function listarMisReservas(req, res) {
+  try {
+    const resultado = await reservaService.listarMisReservas(req.usuario);
+
+    if (!resultado.exito) {
+      return res
+        .status(CODIGOS_HTTP[resultado.tipo] || 400)
+        .json({ mensaje: resultado.mensaje });
+    }
+
+    return res.status(200).json(resultado.reservas);
+  } catch (err) {
+    console.error('Error al consultar las reservas del usuario:', err.message);
+    return res.status(500).json({ mensaje: 'Error al consultar sus reservas.' });
+  }
+}
+
 module.exports = {
   registrar,
+  listarMisReservas,
 };

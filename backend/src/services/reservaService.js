@@ -110,6 +110,21 @@ async function registrar(datos, usuarioAutenticado) {
   };
 }
 
+// HU7 - Consultar mis reservas.
+// Devuelve únicamente las reservas del usuario autenticado (activas y canceladas),
+// ordenadas por fecha y hora. El filtro se aplica por el usuario del token: nunca
+// se acepta un usuario enviado por parámetro, para que nadie vea reservas ajenas.
+async function listarMisReservas(usuarioAutenticado) {
+  if (!usuarioAutenticado || !usuarioAutenticado.usuario) {
+    return error('NO_AUTENTICADO', 'Debe iniciar sesión para consultar sus reservas.');
+  }
+
+  const reservas = (await reservaRepository.buscarPorResponsable(usuarioAutenticado.usuario)) || [];
+
+  return { exito: true, reservas };
+}
+
 module.exports = {
   registrar,
+  listarMisReservas,
 };

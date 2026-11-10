@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
 import CalendarioReservas from './CalendarioReservas'
+import MisReservas from './MisReservas'
 import ThemeToggle from './ThemeToggle'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
@@ -73,6 +74,16 @@ function Dashboard({ usuario, onLogout }) {
                   <span>Calendario</span>
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  aria-current={seccion === 'mis-reservas' ? 'page' : undefined}
+                  onClick={() => mostrarSeccion('mis-reservas')}
+                >
+                  <IconoReservas />
+                  <span>Mis reservas</span>
+                </button>
+              </li>
             </ul>
           </nav>
 
@@ -120,6 +131,7 @@ function Dashboard({ usuario, onLogout }) {
               <li aria-current="page">Disponibilidad</li>
             )}
             {seccion === 'calendario' && <li aria-current="page">Calendario</li>}
+            {seccion === 'mis-reservas' && <li aria-current="page">Mis reservas</li>}
           </ol>
         </nav>
         {seccion === 'inicio' && (
@@ -161,7 +173,7 @@ function Dashboard({ usuario, onLogout }) {
                 <p className="dashboard-card-text">
                   {esAdministrador
                     ? 'Consulte el calendario y elimine reservas para liberar los horarios de los laboratorios.'
-                    : 'Consulte los horarios ocupados en el calendario y registre sus reservas.'}
+                    : 'Consulte los horarios ocupados en el calendario, registre sus reservas y revise las que ya realizó en "Mis reservas".'}
                 </p>
                 <button
                   type="button"
@@ -205,6 +217,9 @@ function Dashboard({ usuario, onLogout }) {
           <Laboratorios ref={laboratoriosRef} onDetalleCambio={setVerDetalleLab} />
         </div>
         {seccion === 'calendario' && <CalendarioReservas usuario={usuario} />}
+        {seccion === 'mis-reservas' && (
+          <MisReservas onIrALaboratorios={() => mostrarSeccion('laboratorios')} />
+        )}
       </main>
     </div>
   )
@@ -222,6 +237,14 @@ function IconoLaboratorio() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9 3h6M10 3v7l-6 9a1.5 1.5 0 0 0 1.25 2h13.5A1.5 1.5 0 0 0 20 19l-6-9V3M7 16h10" />
+    </svg>
+  )
+}
+
+function IconoReservas() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
     </svg>
   )
 }

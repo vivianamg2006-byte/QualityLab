@@ -7,7 +7,12 @@ export function fechaLocal(fecha = new Date()) {
   return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`
 }
 
-export function leerReservas() {
+function ordenarPorFecha(reservas) {
+  return reservas.sort((a, b) => `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`))
+}
+
+// Lee y valida todo lo guardado (activas y canceladas).
+function leerTodas() {
   const reservas = JSON.parse(localStorage.getItem(RESERVAS_KEY) || '[]')
   if (!Array.isArray(reservas) || reservas.some((r) =>
     !r || !r.id || !Number.isInteger(r.laboratorioId) ||
@@ -15,8 +20,16 @@ export function leerReservas() {
   )) {
     throw new Error('No se pudieron leer las reservas guardadas. No se modificaron los datos.')
   }
-  return reservas.filter((r) => r.estado !== 'Cancelada')
-    .sort((a, b) => `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`))
+  return reservas
+}
+
+export function leerReservas() {
+  return ordenarPorFecha(leerTodas().filter((r) => r.estado !== 'Cancelada'))
+}
+
+// HU-7 (modo mock): reservas del usuario, activas y canceladas, ordenadas por fecha y hora.
+export function leerReservasDeUsuario(usuario) {
+  return ordenarPorFecha(leerTodas().filter((r) => r.responsable === usuario))
 }
 
 export function buscarConflicto({ laboratorioId, fecha, horaInicio, horaFin }, reservas = leerReservas()) {
