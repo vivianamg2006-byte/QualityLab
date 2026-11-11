@@ -1,0 +1,107 @@
+/* HU-8: confirmación para cancelar una reserva.
+   Usa los tokens de index.css, por lo que respeta el modo claro/oscuro y el contraste AAA. */
+
+.cancelar-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 10, 24, 0.62);
+}
+
+.cancelar-dialogo {
+    width: 100%;
+    max-width: 460px;
+    padding: clamp(22px, 4vw, 30px);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.cancelar-titulo {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--color-text);
+}
+
+.cancelar-detalle {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+}
+
+.cancelar-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.cancelar-conservar,
+.cancelar-confirmar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+        transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+/* Acción segura (la predeterminada): mismo aspecto que los botones secundarios de la app */
+.cancelar-conservar {
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.cancelar-conservar:hover:not(:disabled) {
+    color: var(--color-primary-dark);
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-light);
+}
+
+/* Acción destructiva: igual que el hover del botón "Cerrar sesión" */
+.cancelar-confirmar {
+    color: #ffffff;
+    background: var(--color-danger);
+    border: 1px solid var(--color-danger);
+}
+
+.cancelar-confirmar:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -8px rgba(143, 28, 28, 0.65);
+}
+
+:root[data-theme='dark'] .cancelar-confirmar {
+    color: #2b0606;
+}
+
+.cancelar-conservar:disabled,
+.cancelar-confirmar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 400px) {
+    .cancelar-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .cancelar-conservar,
+    .cancelar-confirmar {
+        width: 100%;
+    }
+}

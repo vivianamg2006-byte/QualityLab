@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
 import CalendarioReservas from './CalendarioReservas'
-import MisReservas from './MisReservas'
+import MisReservas from './MisReservasCancelables'
 import ThemeToggle from './ThemeToggle'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
