@@ -10,6 +10,8 @@ Actualmente se implementaron:
 - **HU4: Registrar una reserva**
 - **HU5: Validar horario de reserva**
 - **HU6: Evitar conflictos entre reservas**
+- **HU7: Consultar mis reservas**
+- **HU8: Cancelar una reserva**
 - **RNF1: Seguridad de autenticación**
 
 ## Tabla de contenido
@@ -18,7 +20,7 @@ Actualmente se implementaron:
 2. [Estructura general](#estructura-general)
 3. [Implementación general del proyecto](#implementación-general-del-proyecto)
 4. [Credenciales de prueba](#credenciales-de-prueba)
-5. Historias de usuario: [HU1](#hu1--inicio-de-sesión), [HU2](#hu2--visualizar-laboratorios), [HU3](#hu3--consultar-disponibilidad), [HU4](#hu4--registrar-una-reserva), [HU5](#hu5--validar-horario-de-reserva), [HU6](#hu6--evitar-conflictos-entre-reservas)
+5. Historias de usuario: [HU1](#hu1--inicio-de-sesión), [HU2](#hu2--visualizar-laboratorios), [HU3](#hu3--consultar-disponibilidad), [HU4](#hu4--registrar-una-reserva), [HU5](#hu5--validar-horario-de-reserva), [HU6](#hu6--evitar-conflictos-entre-reservas), [HU7](#pruebas-de-hu7), [HU8](#hu8--cancelar-una-reserva)
 6. [RNF1 — Seguridad de autenticación](#rnf1--seguridad-de-autenticación)
 7. [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario)
 8. [Pruebas unitarias](#pruebas-unitarias)
@@ -66,7 +68,7 @@ qualitylab/
 │   ├── .env.example       # Plantilla de variables de entorno (VITE_API_URL)
 │   └── src/
 │       ├── assets/
-│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad, ReservaForm, MisReservas
+│       ├── components/    # Login, Dashboard, Laboratorios, Disponibilidad, ReservaForm, MisReservas, MisReservasCancelables
 │       ├── services/      # authService.js, laboratorioService.js y reservaService.js
 │       ├── App.jsx
 │       ├── App.css
@@ -291,11 +293,7 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 |---|---|
 | Hora inicial menor a la final | La hora inicial debe ser menor que la hora final (regla ya validada desde HU4). |
 | Fecha no anterior a hoy | No se permiten reservas en fechas anteriores a la fecha actual. |
-<<<<<<< HEAD
 | Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–19:00), en intervalos de media hora. |
-=======
-| Horario de funcionamiento | Los laboratorios solo pueden reservarse dentro del horario establecido (07:00–21:00), en intervalos de media hora. |
->>>>>>> origin/main
 | Duración máxima | Una reserva no puede superar la duración máxima de 4 horas. |
 | Mensajes de rechazo | Si alguna regla no se cumple, el sistema rechaza la reserva e informa al usuario la razón específica. |
 | Validación en frontend y backend | El frontend valida de forma anticipada, para una respuesta inmediata; el backend valida de forma autoritativa, ya que es la validación que realmente protege los datos. |
@@ -303,15 +301,9 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
-<<<<<<< HEAD
 **Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `19:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
 
 **Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–18:30 y 07:30–19:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
-=======
-**Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `21:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
-
-**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–20:30 y 07:30–21:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
->>>>>>> origin/main
 
 **Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
 
@@ -343,6 +335,46 @@ Se integra en `reservaService.registrar()` (HU4) después de validar el horario 
 
 ---
 
+## HU8 — Cancelar una reserva
+
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend consume correctamente `PATCH /api/reservas/{id}/cancelar`. |
+| Cancelación | El usuario puede cancelar una de sus reservas desde "Mis reservas". |
+| Confirmación previa | Antes de cancelar se muestra un diálogo de confirmación ("¿Cancelar esta reserva?") con las opciones "Conservar reserva" y "Sí, cancelar reserva". |
+| Estado, no borrado | La reserva no se elimina: su estado cambia a `Cancelada` en SQL Server y sigue apareciendo en el historial. |
+| Permisos | Solo el dueño de la reserva o un Administrador pueden cancelarla; otro usuario recibe `403`. |
+| Reserva ya cancelada | Cancelar una reserva que ya está cancelada responde `409` y no modifica nada. |
+| Horario liberado | Una reserva cancelada no genera conflicto (HU-6) ni bloquea la disponibilidad (HU-3): el horario puede volver a reservarse. |
+| Manejo de errores | El frontend muestra los errores del backend y los de conexión sin romperse; ante `401` cierra la sesión local. |
+| Pruebas | Las pruebas unitarias y de integración de HU8 se ejecutan y aprueban. |
+| Repositorio | El código está subido al repositorio con commits que referencian el PBI #9. |
+
+### Implementación
+
+**Backend:** endpoint `PATCH /api/reservas/{id}/cancelar` (protegido con `requireAuth`). Responde `200` con la reserva cancelada; `400` si el identificador no es válido; `401` sin sesión; `403` si el usuario no es el dueño ni Administrador; `404` si la reserva no existe; `409` si ya estaba cancelada. Documentado en Swagger (`/api-docs`).
+
+**Frontend:** `src/components/MisReservasCancelables.jsx` envuelve a `MisReservas.jsx` (HU7) y le agrega la acción "Cancelar": abre el diálogo de confirmación, llama a `cancelarReserva(id)` de `src/services/reservaService.js`, muestra el resultado y recarga la lista. `Dashboard.jsx` usa este componente en la sección "Mis reservas".
+
+### Notas de la solución — HU8
+
+```
+MisReservasCancelables.jsx ──► reservaService.js (front) ──HTTP PATCH──► /api/reservas/:id/cancelar
+                                                                           │ requireAuth (JWT)
+                                               reservaRoutes ► reservaController ► reservaService ► reservaRepository ► SQL Server
+```
+
+- **Ruta** (`routes/reservaRoutes.js`): define `PATCH /api/reservas/:id/cancelar` y su documentación Swagger.
+- **Controlador** (`controllers/reservaController.js`): traduce el resultado del servicio a HTTP; se agregaron `NO_AUTORIZADO → 403` y `YA_CANCELADA → 409`.
+- **Servicio** (`services/reservaService.js`, función `cancelar`): contiene las reglas de negocio en este orden: sesión válida → identificador entero positivo → la reserva existe → el usuario es el dueño o Administrador → la reserva no está ya cancelada. Solo entonces actualiza.
+- **Repositorio** (`repositories/reservaRepository.js`): se agregaron `buscarPorId()` y `cancelar()`, que ejecuta `UPDATE Reservas SET Estado = 'Cancelada'` con consultas parametrizadas. No se hace `DELETE`.
+- **Frontend**: se usó un componente envoltorio para no modificar `MisReservas.jsx` (HU7); el envoltorio lo vuelve a montar tras cancelar para refrescar la lista.
+- **Alcance:** "Mis reservas" lista solo las reservas del usuario autenticado, por lo que el Administrador cancela reservas ajenas únicamente mediante la API (cubierto por pruebas); no hay pantalla para ello.
+
+---
+
 ## RNF1 — Seguridad de autenticación
 
 ### Definición de hecho
@@ -368,130 +400,150 @@ Se integra en `reservaService.registrar()` (HU4) después de validar el horario 
 
 Casos de prueba funcionales de cada historia de usuario y del RNF1 (entradas y resultados esperados). Las pruebas automatizadas se documentan en las secciones siguientes.
 
+Convención de la columna **Estado**: `Exitosa` (la prueba se ejecutó y pasó, con Jest o en la interfaz), `Fallida` (se ejecutó y falló) o `Pendiente` (aún no se ha ejecutado; ninguna prueba está en este estado actualmente).
+
 ### Pruebas de HU1
 
-| Prueba | Descripción |
-|---|---|
-| Login válido | Verificar que el backend permita el acceso con credenciales correctas. |
-| Login inválido | Verificar que el backend rechace credenciales incorrectas. |
-| Campos vacíos | Verificar el comportamiento cuando no se envían todos los datos requeridos. |
-| Admin access | Verificar la autenticación de un usuario con rol Administrador. |
-| User access | Verificar la autenticación de un usuario con rol Usuario. |
-| Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. |
-| Logout | Verificar el cierre de sesión desde el frontend. |
-| Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. |
-| Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. |
+| Prueba | Descripción | Estado |
+|---|---|---|
+| Login válido | Verificar que el backend permita el acceso con credenciales correctas. | Exitosa |
+| Login inválido | Verificar que el backend rechace credenciales incorrectas. | Exitosa |
+| Campos vacíos | Verificar el comportamiento cuando no se envían todos los datos requeridos. | Exitosa |
+| Admin access | Verificar la autenticación de un usuario con rol Administrador. | Exitosa |
+| User access | Verificar la autenticación de un usuario con rol Usuario. | Exitosa |
+| Persistencia de sesión | Verificar que el usuario autenticado pueda mantenerse identificado durante la sesión. | Exitosa |
+| Logout | Verificar el cierre de sesión desde el frontend. | Exitosa |
+| Backend no disponible | Verificar el comportamiento del frontend cuando la API no está disponible. | Exitosa |
+| Intentos fallidos | Después de 3 intentos fallidos consecutivos, se muestra una advertencia de seguridad al usuario. | Exitosa |
 
 ---
 
 ### Pruebas de HU2
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Listar laboratorios existentes | `GET /api/laboratorios` | Devuelve la lista de laboratorios con nombre, ubicación, capacidad y estado. |
-| Laboratorio habilitado | Laboratorio con estado "Habilitado" | Se muestra claramente como "Habilitado". |
-| Laboratorio fuera de servicio | Laboratorio con estado "Fuera de servicio" | Se muestra claramente marcado como "Fuera de servicio". |
-| Filtrar por estado | Parámetro `estado` | Se muestran únicamente los laboratorios que coinciden con el estado seleccionado. |
-| Filtrar por ubicación | Parámetro `ubicacion` | Se muestran únicamente los laboratorios que coinciden con la ubicación seleccionada. |
-| Sin coincidencias en el filtro | Filtro que no coincide con ningún laboratorio | Muestra el mensaje "ningún laboratorio coincide con los filtros". |
-| Lista vacía | No hay laboratorios registrados | Muestra un mensaje apropiado, sin errores. |
-| Backend no disponible | Servidor apagado | Muestra un mensaje de error y el botón "Reintentar". |
-| Seleccionar laboratorio | Clic en "Seleccionar" | Permite continuar a la consulta de disponibilidad del laboratorio seleccionado. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Listar laboratorios existentes | `GET /api/laboratorios` | Devuelve la lista de laboratorios con nombre, ubicación, capacidad y estado. | Exitosa |
+| Laboratorio habilitado | Laboratorio con estado "Habilitado" | Se muestra claramente como "Habilitado". | Exitosa |
+| Laboratorio fuera de servicio | Laboratorio con estado "Fuera de servicio" | Se muestra claramente marcado como "Fuera de servicio". | Exitosa |
+| Filtrar por estado | Parámetro `estado` | Se muestran únicamente los laboratorios que coinciden con el estado seleccionado. | Exitosa |
+| Filtrar por ubicación | Parámetro `ubicacion` | Se muestran únicamente los laboratorios que coinciden con la ubicación seleccionada. | Exitosa |
+| Sin coincidencias en el filtro | Filtro que no coincide con ningún laboratorio | Muestra el mensaje "ningún laboratorio coincide con los filtros". | Exitosa |
+| Lista vacía | No hay laboratorios registrados | Muestra un mensaje apropiado, sin errores. | Exitosa |
+| Backend no disponible | Servidor apagado | Muestra un mensaje de error y el botón "Reintentar". | Exitosa |
+| Seleccionar laboratorio | Clic en "Seleccionar" | Permite continuar a la consulta de disponibilidad del laboratorio seleccionado. | Exitosa |
 
 ---
 
 ### Pruebas de HU3
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Consulta con horario válido y laboratorio libre | Laboratorio X, fecha futura, 10:00–12:00 sin reservas previas | Responde "Disponible". |
-| Consulta con horario en conflicto | Laboratorio X, mismo horario que una reserva existente | Responde "No disponible". |
-| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. |
-| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. |
-| Campos faltantes | Fecha u horas vacías | El frontend impide enviar la consulta. |
-| Reserva cancelada | Horario con una reserva previamente cancelada | Responde "Disponible" si no existen otras reservas que generen conflicto. |
-| Laboratorio fuera de servicio | Consulta sobre laboratorio con estado "Fuera de servicio" | Responde "No disponible" y no muestra el botón para continuar. |
-| Consulta con fecha válida | Fecha, hora inicial y hora final válidas | El sistema realiza correctamente la consulta al endpoint de disponibilidad. |
-| Backend no disponible | Servidor apagado durante la consulta | El frontend muestra un mensaje de error sin romperse. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Consulta con horario válido y laboratorio libre | Laboratorio X, fecha futura, 10:00–12:00 sin reservas previas | Responde "Disponible". | Exitosa |
+| Consulta con horario en conflicto | Laboratorio X, mismo horario que una reserva existente | Responde "No disponible". | Exitosa |
+| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. | Exitosa |
+| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza la consulta e indica que el horario es inválido. | Exitosa |
+| Campos faltantes | Fecha u horas vacías | El frontend impide enviar la consulta. | Exitosa |
+| Reserva cancelada | Horario con una reserva previamente cancelada | Responde "Disponible" si no existen otras reservas que generen conflicto. | Exitosa |
+| Laboratorio fuera de servicio | Consulta sobre laboratorio con estado "Fuera de servicio" | Responde "No disponible" y no muestra el botón para continuar. | Exitosa |
+| Consulta con fecha válida | Fecha, hora inicial y hora final válidas | El sistema realiza correctamente la consulta al endpoint de disponibilidad. | Exitosa |
+| Backend no disponible | Servidor apagado durante la consulta | El frontend muestra un mensaje de error sin romperse. | Exitosa |
 
 ---
 
 ### Pruebas de HU4
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Registrar reserva válida | Laboratorio habilitado, fecha, 08:00–10:00, usuario autenticado | Responde 201, guarda la reserva con estado "Activa" y el frontend muestra la confirmación. |
-| Responsable = usuario autenticado | Reserva hecha por `juan`; el cuerpo trae `responsable: "admin"` | La reserva queda con responsable `juan`; se ignora el valor enviado. |
-| Campo vacío (laboratorio, fecha, hora inicio u hora fin) | Cualquiera de los campos sin completar | Responde 400 (backend) / el formulario muestra el mensaje y no envía (frontend); no se crea la reserva. |
-| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza: "La hora final debe ser posterior a la hora inicial." |
-| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza con el mismo mensaje. |
-| Formato inválido | Fecha `2026-02-31`, `20/10/2026` u hora `25:00` | Responde 400 por formato inválido. |
-| Laboratorio inexistente | `laboratorioId` que no existe | Responde 404 "Laboratorio no encontrado." |
-| Laboratorio fuera de servicio | Reserva sobre un laboratorio "Fuera de servicio" | Responde 400 y no se crea la reserva. |
-| Sin sesión | `POST /api/reservas` sin token | Responde 401. |
-| Error de base de datos | Falla el INSERT en SQL Server | Responde 500 con mensaje genérico; el servidor no se cae. |
-| Backend no disponible | Servidor apagado al registrar | El frontend muestra un mensaje de error sin romperse. |
-| Confirmación visible | Registro exitoso | Se muestra "Reserva confirmada" con laboratorio, fecha, horario, responsable y número de reserva. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Registrar reserva válida | Laboratorio habilitado, fecha, 08:00–10:00, usuario autenticado | Responde 201, guarda la reserva con estado "Activa" y el frontend muestra la confirmación. | Exitosa |
+| Responsable = usuario autenticado | Reserva hecha por `juan`; el cuerpo trae `responsable: "admin"` | La reserva queda con responsable `juan`; se ignora el valor enviado. | Exitosa |
+| Campo vacío (laboratorio, fecha, hora inicio u hora fin) | Cualquiera de los campos sin completar | Responde 400 (backend) / el formulario muestra el mensaje y no envía (frontend); no se crea la reserva. | Exitosa |
+| Hora final menor a la inicial | 12:00 inicio – 10:00 fin | Rechaza: "La hora final debe ser posterior a la hora inicial." | Exitosa |
+| Hora final igual a la inicial | 10:00 inicio – 10:00 fin | Rechaza con el mismo mensaje. | Exitosa |
+| Formato inválido | Fecha `2026-02-31`, `20/10/2026` u hora `25:00` | Responde 400 por formato inválido. | Exitosa |
+| Laboratorio inexistente | `laboratorioId` que no existe | Responde 404 "Laboratorio no encontrado." | Exitosa |
+| Laboratorio fuera de servicio | Reserva sobre un laboratorio "Fuera de servicio" | Responde 400 y no se crea la reserva. | Exitosa |
+| Sin sesión | `POST /api/reservas` sin token | Responde 401. | Exitosa |
+| Error de base de datos | Falla el INSERT en SQL Server | Responde 500 con mensaje genérico; el servidor no se cae. | Exitosa |
+| Backend no disponible | Servidor apagado al registrar | El frontend muestra un mensaje de error sin romperse. | Exitosa |
+| Confirmación visible | Registro exitoso | Se muestra "Reserva confirmada" con laboratorio, fecha, horario, responsable y número de reserva. | Exitosa |
 
 ---
 
 ### Pruebas de HU5
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." |
-<<<<<<< HEAD
-| Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 19:00." |
-| Hora de fin después de cierre | Ej. 18:30–19:30 | Rechaza con el mismo mensaje de horario permitido. |
-=======
-| Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 21:00." |
-| Hora de fin después de cierre | Ej. 19:00–21:30 | Rechaza con el mismo mensaje de horario permitido. |
->>>>>>> origin/main
-| Hora que no es múltiplo de media hora | Ej. 08:15–09:00 | Rechaza: "Las reservas se registran en intervalos de media hora (por ejemplo, 08:00 o 08:30)." |
-| Duración mayor a 4 horas | Ej. 08:00–12:30 | Rechaza: "Una reserva no puede superar la duración máxima de 4 horas." |
-| Reserva válida dentro de todos los límites | Fecha futura, 08:00–12:00 (4 horas exactas) | La reserva se registra correctamente (201) y se muestra la confirmación. |
-| Validación anticipada en el frontend | Cualquiera de los casos anteriores | El mensaje de error aparece de inmediato en `ReservaForm.jsx`, sin esperar la respuesta del backend. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Fecha pasada | Fecha anterior a hoy, horario válido | Rechaza: "No se pueden registrar reservas en fechas anteriores a la fecha actual." | Exitosa |
+| Hora de inicio antes de apertura | Ej. 06:30–09:00 | Rechaza: "El laboratorio solo puede reservarse entre las 07:00 y las 19:00." | Exitosa |
+| Hora de fin después de cierre | Ej. 18:30–19:30 | Rechaza con el mismo mensaje de horario permitido. | Exitosa |
+| Hora que no es múltiplo de media hora | Ej. 08:15–09:00 | Rechaza: "Las reservas se registran en intervalos de media hora (por ejemplo, 08:00 o 08:30)." | Exitosa |
+| Duración mayor a 4 horas | Ej. 08:00–12:30 | Rechaza: "Una reserva no puede superar la duración máxima de 4 horas." | Exitosa |
+| Reserva válida dentro de todos los límites | Fecha futura, 08:00–12:00 (4 horas exactas) | La reserva se registra correctamente (201) y se muestra la confirmación. | Exitosa |
+| Validación anticipada en el frontend | Cualquiera de los casos anteriores | El mensaje de error aparece de inmediato en `ReservaForm.jsx`, sin esperar la respuesta del backend. | Exitosa |
 
 ---
 
 ### Pruebas de HU6
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Mismo horario | Ya existe 10:00–12:00; se reserva 10:00–12:00 el mismo laboratorio y fecha | Responde 409 y no se guarda la reserva. |
-| Traslape al inicio | Se reserva 09:00–11:00 | Responde 409. |
-| Traslape al final | Se reserva 11:00–13:00 | Responde 409. |
-| Reserva dentro de otra | Se reserva 10:30–11:30 | Responde 409. |
-| Reserva que cubre a otra | Se reserva 09:00–13:00 | Responde 409. |
-| Horario contiguo antes | Se reserva 08:00–10:00 | Se registra (201). |
-| Horario contiguo después | Se reserva 12:00–14:00 | Se registra (201). |
-| Otro laboratorio | Mismo horario en otro laboratorio | Se registra (201). |
-| Otra fecha | Mismo horario y laboratorio en otra fecha | Se registra (201). |
-| Reserva cancelada | El horario solo tiene una reserva "Cancelada" | Se registra (201). |
-| Mensaje en la interfaz | Cualquier conflicto | El formulario muestra "Horario no disponible" y el horario ocupado. |
-| Error de base de datos | SQL Server no disponible al verificar | Responde 500 con mensaje genérico; el servidor no se cae. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Mismo horario | Ya existe 10:00–12:00; se reserva 10:00–12:00 el mismo laboratorio y fecha | Responde 409 y no se guarda la reserva. | Exitosa |
+| Traslape al inicio | Se reserva 09:00–11:00 | Responde 409. | Exitosa |
+| Traslape al final | Se reserva 11:00–13:00 | Responde 409. | Exitosa |
+| Reserva dentro de otra | Se reserva 10:30–11:30 | Responde 409. | Exitosa |
+| Reserva que cubre a otra | Se reserva 09:00–13:00 | Responde 409. | Exitosa |
+| Horario contiguo antes | Se reserva 08:00–10:00 | Se registra (201). | Exitosa |
+| Horario contiguo después | Se reserva 12:00–14:00 | Se registra (201). | Exitosa |
+| Otro laboratorio | Mismo horario en otro laboratorio | Se registra (201). | Exitosa |
+| Otra fecha | Mismo horario y laboratorio en otra fecha | Se registra (201). | Exitosa |
+| Reserva cancelada | El horario solo tiene una reserva "Cancelada" | Se registra (201). | Exitosa |
+| Mensaje en la interfaz | Cualquier conflicto | El formulario muestra "Horario no disponible" y el horario ocupado. | Exitosa |
+| Error de base de datos | SQL Server no disponible al verificar | Responde 500 con mensaje genérico; el servidor no se cae. | Exitosa |
 
 ---
 
 ### Pruebas de HU7
 
-Convención de la columna **Estado**: `Exitosa` (la prueba se ejecutó y pasó), `Fallida` (se ejecutó y falló) o `Pendiente` (aún no se ha ejecutado; ver la nota al final de la tabla).
+Misma convención de la columna **Estado** descrita al inicio de esta sección.
 
 | Prueba | Entrada | Resultado esperado | Estado |
 |---|---|---|---|
 | Listar solo mis reservas | `GET /api/reservas/mis-reservas` con el token de `juan`; existen reservas de `juan` y de `maria` | Responde 200 solo con las reservas de `juan`. | Exitosa |
 | Datos de cada reserva | Reserva del usuario | Cada reserva incluye laboratorio, fecha, hora inicial, hora final y estado. | Exitosa |
 | Activas y canceladas | Usuario con una reserva "Activa" y otra "Cancelada" | Se listan ambas y la interfaz las distingue con la etiqueta "Activa" o "Cancelada". | Exitosa |
-| Orden por fecha | Reservas registradas en desorden | La lista llega ordenada por fecha y hora de inicio. | Pendiente |
+| Orden por fecha | Reservas registradas en desorden | La lista llega ordenada por fecha y hora de inicio. | Exitosa |
 | Usuario sin reservas | Usuario que no ha reservado | Responde 200 con lista vacía y la interfaz muestra "Aún no tiene reservas registradas." | Exitosa |
 | Usuario enviado por parámetro | `GET /api/reservas/mis-reservas?responsable=maria` con el token de `juan` | Se ignora el parámetro: siempre se consulta por el usuario del token. | Exitosa |
 | Sin sesión | Petición sin token | Responde 401 y no consulta la base de datos. | Exitosa |
 | Token inválido | Header `Authorization: Bearer token-falso` | Responde 401. | Exitosa |
 | Error de base de datos | SQL Server no disponible | Responde 500 con mensaje genérico; el servidor no se cae. | Exitosa |
-| Persistencia en SQL Server | Reservas reales en el contenedor (pruebas `I-HU7-01` a `I-HU7-06`) | La consulta devuelve lo guardado en la tabla `Reservas`, solo del usuario autenticado. | Pendiente |
-| Backend no disponible | Servidor apagado al abrir "Mis reservas" | El frontend muestra un mensaje de error con el botón "Reintentar" sin romperse. | Pendiente |
+| Persistencia en SQL Server | Reservas reales en el contenedor (pruebas `I-HU7-01` a `I-HU7-06`) | La consulta devuelve lo guardado en la tabla `Reservas`, solo del usuario autenticado. | Exitosa |
+| Backend no disponible | Servidor apagado al abrir "Mis reservas" | El frontend muestra un mensaje de error con el botón "Reintentar" sin romperse. | Exitosa |
 
-> Las pruebas `Pendiente` se actualizan a `Exitosa` o `Fallida` después de ejecutar `npm run test:integration` (requiere Docker) y de probar el frontend con el backend apagado.
+> Las pruebas de integración se ejecutaron con `npm run test:integration` (29 pruebas aprobadas). La prueba con el backend apagado es manual en el frontend y ya fue realizada.
+
+---
+
+### Pruebas de HU-8
+
+Misma convención de la columna **Estado** que en las demás tablas.
+
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Dueño cancela su reserva | `PATCH /api/reservas/{id}/cancelar` con el token del dueño | Responde 200; la reserva queda con estado "Cancelada". | Exitosa |
+| Administrador cancela reserva ajena | Token de `admin` sobre una reserva de `juan` | Responde 200 y la reserva queda "Cancelada". | Exitosa |
+| Identificador como texto numérico | `id = "5"` | Se acepta y se cancela la reserva 5. | Exitosa |
+| Otro usuario | Token de `maria` sobre una reserva de `juan` | Responde 403 "No tiene permiso para cancelar esta reserva."; la reserva sigue "Activa". | Exitosa |
+| Reserva inexistente | `id` que no existe | Responde 404 "Reserva no encontrada." | Exitosa |
+| Reserva ya cancelada | Cancelar dos veces la misma reserva | La segunda responde 409 "La reserva ya está cancelada." y no modifica nada. | Exitosa |
+| Sin sesión | Petición sin token | Responde 401. | Exitosa |
+| Identificador inválido | `abc`, `0`, `-3`, `1.5` o sin valor | Responde 400 "El identificador de la reserva no es válido." | Exitosa |
+| No se borra la reserva | Cancelar una reserva | La fila sigue en `Reservas` con estado "Cancelada" (el conteo de filas no baja). | Exitosa |
+| Horario liberado | Reserva activa que bloquea a otro usuario; luego se cancela | Antes: "No disponible"/409; después se puede registrar otra reserva en el mismo horario. | Exitosa |
+| Error de base de datos | Falla SQL Server al cancelar | Responde 500 con mensaje genérico; el servidor no se cae. | Exitosa |
+| Confirmación en la interfaz | Clic en "Cancelar" en "Mis reservas" | Aparece el diálogo "¿Cancelar esta reserva?"; "Conservar reserva" no cambia nada. | Exitosa |
+| Resultado en la interfaz | Confirmar con "Sí, cancelar reserva" | Se muestra el aviso de éxito y la reserva aparece como "Cancelada" en la lista. | Exitosa |
+| Backend no disponible | Servidor apagado al cancelar | El frontend muestra un mensaje de error sin romperse. | Exitosa |
 
 ---
 
@@ -506,21 +558,21 @@ Convención de la columna **Estado**: `Exitosa` (la prueba se ejecutó y pasó),
 | Fin posterior al cierre | 18:30–19:30 | Rechaza con el mismo mensaje. | Exitosa |
 | Inicio a la hora de cierre | 19:00–20:00 | Rechaza con el mismo mensaje. | Exitosa |
 | Horas ofrecidas en el formulario | Listas desplegables de `ReservaForm.jsx` y `Disponibilidad.jsx` | Inicio: 07:00–18:30; fin: 07:30–19:00. No se puede elegir una hora fuera del horario. | Exitosa |
-| Persistencia en SQL Server | Pruebas `I-HU5-01` y `I-HU5-02` (límites 19:00, 19:01 y 20:00) | Lo permitido se guarda y lo rechazado no deja filas en `Reservas`. | Pendiente |
+| Persistencia en SQL Server | Pruebas `I-HU5-01` y `I-HU5-02` (límites 19:00, 19:01 y 20:00) | Lo permitido se guarda y lo rechazado no deja filas en `Reservas`. | Exitosa |
 
 ---
 
 ### Pruebas de RNF1
 
-| Prueba | Entrada | Resultado esperado |
-|---|---|---|
-| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. |
-| Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. |
-| Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. |
-| Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. |
-| Acceso con token expirado | Token generado hace más de 2 horas | Responde 401 indicando sesión expirada. |
-| Acceso con token válido | `GET /api/laboratorios` con token de un login reciente | Responde 200 con la lista de laboratorios. |
-| Frontend ante sesión expirada | El backend responde 401 durante el uso de la app | El frontend cierra la sesión local y solicita iniciar sesión nuevamente. |
+| Prueba | Entrada | Resultado esperado | Estado |
+|---|---|---|---|
+| Login con contraseña correcta | Usuario y contraseña válidos | Responde 200 con `token` incluido en la respuesta. | Exitosa |
+| Verificación de hash | Contraseñas en `usuariosData.js` | Ninguna contraseña aparece en texto plano en el código o en la base de datos. | Exitosa |
+| Acceso sin token | `GET /api/laboratorios` sin header `Authorization` | Responde 401 con mensaje solicitando iniciar sesión. | Exitosa |
+| Acceso con token inválido | `GET /api/laboratorios` con un token modificado/corrupto | Responde 401 indicando sesión inválida. | Exitosa |
+| Acceso con token expirado | Token generado hace más de 2 horas | Responde 401 indicando sesión expirada. | Exitosa |
+| Acceso con token válido | `GET /api/laboratorios` con token de un login reciente | Responde 200 con la lista de laboratorios. | Exitosa |
+| Frontend ante sesión expirada | El backend responde 401 durante el uso de la app | El frontend cierra la sesión local y solicita iniciar sesión nuevamente. | Exitosa |
 
 ---
 
@@ -544,12 +596,9 @@ npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-repor
 | `backend/tests/horarioValidacionService.test.js` | Validación de horario (07:00–19:00) y horas disponibles (HU5) | 16 |
 | `backend/tests/conflictoReservaService.test.js` | Detección de conflictos (HU6) | 14 |
 | `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
-<<<<<<< HEAD
 | `backend/tests/misReservas.test.js` | Consulta de mis reservas: servicio, controlador y ruta protegida (HU7) | 18 |
-| **Total** | | **91** |
-=======
-| **Total** | | **69** |
->>>>>>> origin/main
+| `backend/tests/cancelarReserva.test.js` | Cancelación de reservas: servicio (HU8) | 14 |
+| **Total** | | **105** |
 
 Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
 
@@ -619,6 +668,20 @@ Cobertura de `conflictoReservaService.js`: **100 %** en sentencias, ramas, funci
 
 ---
 
+### Pruebas unitarias automatizadas de HU8
+
+`backend/tests/cancelarReserva.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **14 pruebas** (10 definiciones; N05 está parametrizada con 5 casos).
+
+| Grupo | Pruebas | Estado |
+|---|---|---|
+| Positivas (P01–P03) | El dueño cancela su reserva, el Administrador cancela una ajena y el identificador llega como texto numérico. | Exitosa |
+| Negativas (N01–N04) | Otro usuario (`NO_AUTORIZADO`), reserva inexistente, reserva ya cancelada (`YA_CANCELADA`) y sin sesión. | Exitosa |
+| Negativa parametrizada (N05) | Identificador inválido: `abc`, `0`, `-3`, `1.5` y sin valor (5 casos). | Exitosa |
+| Negativa (N06) | La cancelación no consulta el repositorio de laboratorios. | Exitosa |
+| Excepción (E01) | Propaga el error si falla la base de datos. | Exitosa |
+
+---
+
 ## Pruebas de integración (Testcontainers)
 
 Verifican la interacción real entre la lógica de negocio, la capa de persistencia y una base de datos relacional, sin mocks ni estructuras en memoria para la base de datos.
@@ -652,6 +715,15 @@ Verifican la interacción real entre la lógica de negocio, la capa de persisten
 | I-HU6-04 - Reserva cancelada | `hu6-evitar-conflictos.integration.test.js` | HU-6: una reserva con estado `Cancelada` no bloquea el horario. |
 | I-HU7-01 a I-HU7-04 - Consulta de reservas | `hu7-consultar-reservas.integration.test.js` | HU-7: la consulta devuelve solo las reservas del usuario, incluye activas y canceladas ordenadas por fecha y hora, devuelve lista vacía si no tiene reservas y muestra las registradas con HU-4. |
 | I-HU7-05 y I-HU7-06 - `GET /api/reservas/mis-reservas` | `hu7-consultar-reservas.integration.test.js` | HU-7: la API responde 200 con las reservas del token y 401 sin token. |
+| I-HU8-01 - Cancelar cambia el estado | `hu8-cancelar-reserva.integration.test.js` | HU-8: la reserva queda con estado `Cancelada` en `Reservas` y la fila no se borra. |
+| I-HU8-02 - `PATCH /api/reservas/{id}/cancelar` por otro usuario | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 403 a un usuario ajeno y 200 al dueño. |
+| I-HU8-03 - Administrador cancela reserva ajena | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 200 y la reserva queda `Cancelada`. |
+| I-HU8-04 - Cancelar libera el horario | `hu8-cancelar-reserva.integration.test.js` | HU-8 + HU-6: mientras está activa otro usuario recibe `CONFLICTO`; tras cancelar puede registrar el mismo horario. |
+| I-HU8-05 - Reserva ya cancelada | `hu8-cancelar-reserva.integration.test.js` | HU-8: la segunda cancelación devuelve `YA_CANCELADA` y no cambia el número de filas. |
+| I-HU8-06 - Reserva inexistente | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 404. |
+| I-HU8-07 - Sin token | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 401. |
+
+**Resultado:** las 29 pruebas de integración (5 archivos) y las 105 pruebas unitarias (8 archivos) aprobaron en la ejecución local.
 
 **Cómo ejecutarlas:**
 
@@ -665,7 +737,7 @@ npm test                   # pruebas unitarias (no requieren Docker)
 npm run test:all           # unitarias + integración
 ```
 
-Las pruebas de integración de HU-4, HU-5 y HU-6 se ejecutaron 3 veces seguidas con el mismo resultado. Las de HU-7 (`hu7-consultar-reservas.integration.test.js`) y los casos nuevos de horario de HU-5 se agregaron después y deben ejecutarse con `npm run test:integration` antes de marcarlas como `Exitosa`.
+Las pruebas de integración de HU-4, HU-5 y HU-6 se ejecutaron 3 veces seguidas con el mismo resultado. Las de HU-7, HU-8 y los casos nuevos de horario de HU-5 se ejecutaron con `npm run test:integration` y aprobaron (29 en total).
 
 ---
 
@@ -748,12 +820,9 @@ En el modo local (`VITE_USAR_MOCK=true`), el sistema incorpora un apartado **Cal
 
 - Los laboratorios y reservas (HU2/HU3) ya persisten en SQL Server. Las credenciales de usuario (HU1) siguen almacenadas en memoria; se planea migrarlas a SQL Server en un próximo sprint.
 - HU6 verifica los conflictos antes de guardar, pero si dos usuarios envían el mismo horario en el mismo instante, ambas solicitudes podrían pasar la verificación. Para evitarlo por completo se recomienda una transacción con bloqueo o una restricción en la base de datos en un próximo sprint.
-<<<<<<< HEAD
 - El horario de funcionamiento (07:00–19:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
-=======
-- El horario de funcionamiento (07:00–21:00, en intervalos de media hora) y la duración máxima (4 horas) son valores fijos y globales para todos los laboratorios; no varían por laboratorio individual.
->>>>>>> origin/main
-- El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta, ya que las funcionalidades exclusivas de Administrador (cancelar reservas ajenas, cambiar estado de laboratorio) se implementarán en un próximo sprint.
+- El middleware de autorización por rol (`requireRole`) está implementado pero aún no se aplica a ninguna ruta. La cancelación de reservas ajenas por el Administrador (HU8) se resuelve en el servicio (dueño o Administrador); las demás funcionalidades exclusivas de Administrador (por ejemplo, cambiar el estado de un laboratorio) se implementarán en un próximo sprint.
+- Cancelar una reserva ajena como Administrador solo es posible mediante la API; la pantalla "Mis reservas" muestra únicamente las reservas del usuario autenticado.
 
 ---
 
