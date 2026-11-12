@@ -3,6 +3,7 @@
 // Variable opcional: BASE_URL (por defecto http://localhost:3000).
 
 import http from 'k6/http';
+import exec from 'k6/execution';
 import { check, sleep } from 'k6';
 import { Counter } from 'k6/metrics';
 
@@ -24,7 +25,6 @@ const ETAPAS = [
   { duration: '40s', target: 10 },
   { duration: '10s', target: 0 },
 ];
-const MAX_VUS = Math.max(...ETAPAS.map((e) => e.target));
 
 const reservasConflicto = new Counter('reservas_conflicto');
 
@@ -62,7 +62,7 @@ export function setup() {
 // Cada iteración de cada VU recibe un número único. Con ese número se elige
 // laboratorio, día y bloque, así ninguna reserva se traslapa con otra (sin 409).
 function datosDeReserva(laboratorios, diaBase) {
-  const n = __ITER * MAX_VUS + (__VU - 1);
+  const n = exec.scenario.iterationInTest;
   const laboratorio = laboratorios[n % laboratorios.length];
   const bloque = Math.floor(n / laboratorios.length) % BLOQUES_POR_DIA;
   const dia = diaBase + Math.floor(n / (laboratorios.length * BLOQUES_POR_DIA));
@@ -113,9 +113,7 @@ export default function (datos) {
     headers: autorizado,
     tags: { endpoint: 'reservas' },
   });
-  if (respuestaReserva.status === 409) {
-    reservasConflicto.add(1);
-  }
+  reservasConflicto.add(Number(respuestaReserva.status === 409));
   check(respuestaReserva, {
     'reserva responde 201': (r) => r.status === 201,
     'reserva queda Activa': (r) => r.status === 201 && r.json('reserva.estado') === 'Activa',

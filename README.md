@@ -147,6 +147,16 @@ El detalle de cada prueba está en la secciones de [pruebas unitarias](#pruebas-
 
 Estas mismas pruebas se ejecutan automáticamente en el pipeline de [integración continua](#integración-continua-ci) en cada Pull Request hacia `main`.
 
+Para las pruebas de rendimiento, ejecutar desde la raíz del proyecto con k6 instalado, el backend activo en el puerto 3000 y SQL Server con el esquema cargado:
+
+```bash
+k6 run k6/smoke.js             # inicio de sesión con poca carga
+k6 run k6/reserva.js           # inicio de sesión, consulta de laboratorios y registro de reserva
+k6 run k6/carga-progresiva.js  # mismo flujo de reserva con 10, 25, 50, 100 y 200 usuarios virtuales
+```
+
+En una ejecución local, humo y reserva cumplieron todos sus umbrales. En la prueba progresiva, el primer incumplimiento se observó a 50 usuarios virtuales, con un p95 global de 1,51 s frente al límite de 1 s.
+
 **Notas de deployment**
 
 - Para producción: `npm run build` en `ReservaLab-UTN/` genera la carpeta `dist/`, que se puede servir con cualquier servidor estático.
