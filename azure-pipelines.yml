@@ -14,6 +14,9 @@ pool:
 variables:
   NODE_VERSION: '22.x'
   JEST_JUNIT_OUTPUT_DIR: '$(System.DefaultWorkingDirectory)/test-results'
+  # Pruebas de rendimiento (k6): SQL Server temporal, solo existe durante la ejecución del pipeline.
+  K6_DB_PASSWORD: 'Qualitylab#2026'
+  K6_RESULTADOS: '$(System.DefaultWorkingDirectory)/k6-resultados'
 
 steps:
   - task: NodeTool@0
@@ -76,3 +79,69 @@ steps:
       searchFolder: '$(JEST_JUNIT_OUTPUT_DIR)'
       testRunTitle: 'Pruebas de integración'
       failTaskOnFailedTests: true
+
+  # ================= Pruebas de rendimiento con k6 (Tarea Semana 9) =================
+  # Se ejecutan al final: solo corren si las pruebas anteriores pasaron.
+  # Si un umbral (threshold) de k6 no se cumple, k6 termina con error y el paso falla.
+
+  # 1) Base de datos temporal en Docker (la API necesita SQL Server para reservas y laboratorios)
+  - script: |
+      docker run -d --name sqlserver-k6 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$(K6_DB_PASSWORD)" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+      # Esperar a que SQL Server acepte conexiones (máximo ~2 minutos)
+      for i in $(seq 1 40); do
+        docker exec sqlserver-k6 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$(K6_DB_PASSWORD)" -C -Q "SELECT 1" && break
+        sleep 3
+      done
+      # Crear la base QualityLabDB, las tablas y los datos de ejemplo
+      docker cp backend/sql/schema.sql sqlserver-k6:/tmp/schema.sql
+      docker exec sqlserver-k6 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$(K6_DB_PASSWORD)" -C -i /tmp/schema.sql
+    displayName: 'k6: levantar SQL Server y cargar schema.sql'
+
+  # 2) Backend en segundo plano, apuntando a esa base
+  #    Las variables DB_* son las que lee backend/src/config/db.js.
+  - script: |
+      mkdir -p $(K6_RESULTADOS)
+      nohup node index.js > $(K6_RESULTADOS)/backend.log 2>&1 &
+      # Esperar a que la API responda (máximo ~60 s)
+      for i in $(seq 1 30); do curl -sf http://localhost:3000/api-docs/ > /dev/null && break; sleep 2; done
+    displayName: 'k6: iniciar el backend'
+    workingDirectory: backend
+    env:
+      DB_SERVER: localhost
+      DB_PORT: 1433
+      DB_NAME: QualityLabDB
+      DB_USER: sa
+      DB_PASSWORD: $(K6_DB_PASSWORD)
+      DB_TRUST_CERT: 'true' # el SQL Server del contenedor usa un certificado autofirmado
+      JWT_SECRET: 'secreto-solo-para-pruebas'
+      PORT: 3000
+
+  # 3) Prueba de humo. --summary-export genera summary-smoke.json.
+  - script: |
+      mkdir -p $(K6_RESULTADOS)
+      docker run --rm --network host --user "$(id -u):$(id -g)" \
+        -v $(System.DefaultWorkingDirectory)/k6:/scripts \
+        -v $(K6_RESULTADOS):/resultados \
+        grafana/k6 run /scripts/smoke.js --summary-export=/resultados/summary-smoke.json
+    displayName: 'k6: prueba de humo (smoke)'
+
+  # 4) Prueba de emisión de reserva (HU4). Persona 2 entrega el script: descomentar cuando exista k6/reserva.js
+  # - script: |
+  #     docker run --rm --network host --user "$(id -u):$(id -g)" \
+  #       -v $(System.DefaultWorkingDirectory)/k6:/scripts \
+  #       -v $(K6_RESULTADOS):/resultados \
+  #       grafana/k6 run /scripts/reserva.js --summary-export=/resultados/summary-reserva.json
+  #   displayName: 'k6: prueba de reserva (HU4)'
+
+  # 5) Publicar los summary-*.json como artefacto del pipeline (aunque una prueba falle)
+  - task: PublishPipelineArtifact@1
+    displayName: 'k6: publicar resúmenes (summary-*.json)'
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: '$(K6_RESULTADOS)'
+      artifact: 'k6-resultados'
+
+  # 6) Limpieza: eliminar el contenedor de SQL Server
+  - script: docker rm -f sqlserver-k6
+    displayName: 'k6: eliminar contenedor de SQL Server'
+    condition: always()
