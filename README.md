@@ -20,15 +20,16 @@ Actualmente se implementaron:
 2. [Estructura general](#estructura-general)
 3. [Implementación general del proyecto](#implementación-general-del-proyecto)
 4. [Credenciales de prueba](#credenciales-de-prueba)
-5. Historias de usuario: [HU1](#hu1--inicio-de-sesión), [HU2](#hu2--visualizar-laboratorios), [HU3](#hu3--consultar-disponibilidad), [HU4](#hu4--registrar-una-reserva), [HU5](#hu5--validar-horario-de-reserva), [HU6](#hu6--evitar-conflictos-entre-reservas), [HU7](#pruebas-de-hu7), [HU8](#hu8--cancelar-una-reserva)
+5. Historias de usuario: [HU1](#hu1--inicio-de-sesión), [HU2](#hu2--visualizar-laboratorios), [HU3](#hu3--consultar-disponibilidad), [HU4](#hu4--registrar-una-reserva), [HU5](#hu5--validar-horario-de-reserva), [HU6](#hu6--evitar-conflictos-entre-reservas), [HU7](#hu7--consultar-mis-reservas), [HU8](#hu8--cancelar-una-reserva)
 6. [RNF1 — Seguridad de autenticación](#rnf1--seguridad-de-autenticación)
 7. [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario)
-8. [Pruebas unitarias](#pruebas-unitarias)
-9. [Pruebas de integración (Testcontainers)](#pruebas-de-integración-testcontainers)
-10. [Integración continua (CI)](#integración-continua-ci)
-11. [Calendario y reservas locales](#calendario-y-reservas-locales)
-12. [Limitaciones conocidas](#limitaciones-conocidas)
-13. [Gestión del proyecto](#gestión-del-proyecto)
+8. [Relación entre criterios de aceptación y pruebas](#relación-entre-criterios-de-aceptación-y-pruebas)
+9. [Pruebas unitarias](#pruebas-unitarias)
+10. [Pruebas de integración (Testcontainers)](#pruebas-de-integración-testcontainers)
+11. [Integración continua (CI)](#integración-continua-ci)
+12. [Calendario y reservas locales](#calendario-y-reservas-locales)
+13. [Limitaciones conocidas](#limitaciones-conocidas)
+14. [Gestión del proyecto](#gestión-del-proyecto)
 
 
 
@@ -185,13 +186,13 @@ Definidas en `backend/src/data/usuariosData.js`:
 
 ### Implementación
 
-**Backend:** endpoint `POST /api/auth/login`, organizado en capas (`routes` → `controllers` → `services` → `repositories` → `data`). Las contraseñas de los usuarios de ejemplo están definidas en `backend/src/data/usuariosData.js`.
-
-**Frontend:**
-
-- `src/components/Login.jsx`: formulario de usuario/contraseña, muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos.
-- `src/components/Dashboard.jsx`: pantalla posterior al login, muestra el nombre y rol del usuario autenticado, y permite cerrar sesión.
-- `src/services/authService.js`: concentra las llamadas al endpoint de login y el manejo de la sesión mediante `sessionStorage` (guarda el usuario autenticado con `id`, `usuario` y `rol`, y el token JWT en una clave separada).
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `POST /api/auth/login` | Endpoint de inicio de sesión, organizado en capas (`routes` → `controllers` → `services` → `repositories` → `data`). |
+| Backend | `backend/src/data/usuariosData.js` | Usuarios de ejemplo con sus contraseñas (en hash bcrypt). |
+| Frontend | `src/components/Login.jsx` | Formulario de correo y contraseña; muestra mensajes de error ante credenciales inválidas y una advertencia tras 3 intentos fallidos consecutivos. |
+| Frontend | `src/components/Dashboard.jsx` | Pantalla posterior al login; muestra el nombre y rol del usuario autenticado y permite cerrar sesión. |
+| Frontend | `src/services/authService.js` | Llamadas al endpoint de login y manejo de la sesión en `sessionStorage` (usuario con `id`, `usuario` y `rol`, y el token JWT en una clave separada). |
 
 ---
 
@@ -212,9 +213,12 @@ Definidas en `backend/src/data/usuariosData.js`:
 
 ### Implementación
 
-**Frontend:** `src/components/Laboratorios.jsx` consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado ("Habilitado" o "Fuera de servicio") de cada laboratorio. Permite filtrar por estado y por ubicación (parámetros `estado` y `ubicacion` del endpoint). Cada laboratorio tiene el botón "Seleccionar" para iniciar la reserva. Maneja los estados de carga, error (con botón "Reintentar"), lista vacía y "ningún laboratorio coincide con los filtros".
-
-**Servicio:** `src/services/laboratorioService.js` concentra las llamadas a la API, igual que `authService.js`.
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Frontend | `src/components/Laboratorios.jsx` | Consume `GET /api/laboratorios` y muestra nombre, ubicación, capacidad y estado ("Habilitado" o "Fuera de servicio") de cada laboratorio. |
+| Frontend | `src/components/Laboratorios.jsx` | Filtra por estado y por ubicación (parámetros `estado` y `ubicacion` del endpoint) y ofrece el botón "Seleccionar" para iniciar la reserva. |
+| Frontend | `src/components/Laboratorios.jsx` | Maneja los estados de carga, error (con botón "Reintentar"), lista vacía y "ningún laboratorio coincide con los filtros". |
+| Servicio (frontend) | `src/services/laboratorioService.js` | Concentra las llamadas a la API, igual que `authService.js`. |
 
 ---
 
@@ -236,9 +240,13 @@ Definidas en `backend/src/data/usuariosData.js`:
 
 ### Implementación
 
-**Frontend:** `src/components/Disponibilidad.jsx` se abre al seleccionar un laboratorio. El usuario indica fecha, hora inicial y hora final; el frontend valida que no falten datos y que la hora final sea mayor que la inicial, y consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=`. El resultado se muestra explícitamente como **"Disponible"** o **"No disponible"** (el backend descarta las reservas canceladas). Si está disponible, aparece el botón "Continuar con la reserva" (la confirmación de la reserva corresponde al siguiente sprint). Los laboratorios fuera de servicio muestran un aviso y no permiten continuar.
-
-**Servicio:** reutiliza `src/services/laboratorioService.js`.
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `backend/src/services/disponibilidadService.js` | Valida la consulta y calcula si el horario está libre con las reservas activas del laboratorio; las canceladas no se toman en cuenta. |
+| Frontend | `src/components/Disponibilidad.jsx` | Se abre al seleccionar un laboratorio. El usuario indica fecha, hora inicial y hora final; valida que no falten datos y que la hora final sea mayor que la inicial. |
+| Frontend | `src/components/Disponibilidad.jsx` | Consulta `GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=` y muestra **"Disponible"** o **"No disponible"**. Si está disponible, aparece el botón "Continuar con la reserva". |
+| Frontend | `src/components/Disponibilidad.jsx` | Los laboratorios fuera de servicio muestran un aviso y no permiten continuar. |
+| Servicio (frontend) | `src/services/laboratorioService.js` | Reutilizado para consumir el endpoint de disponibilidad. |
 
 ---
 
@@ -260,9 +268,15 @@ Definidas en `backend/src/data/usuariosData.js`:
 
 ### Implementación
 
-**Backend:** endpoint `POST /api/reservas` (protegido con `requireAuth`) con cuerpo `{ laboratorioId, fecha, horaInicio, horaFin }`. Responde `201` con la reserva creada (`id`, laboratorio, fecha, horas, `estado: "Activa"`, `responsable`); `400` si faltan campos, el formato es inválido, la hora final no es posterior a la inicial o el laboratorio está fuera de servicio; `401` sin sesión; `404` si el laboratorio no existe. Ver la arquitectura en las *Notas de la solución — HU4*. Documentado en Swagger (`/api-docs`).
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `POST /api/reservas` | Endpoint protegido con `requireAuth`, con cuerpo `{ laboratorioId, fecha, horaInicio, horaFin }`. Documentado en Swagger (`/api-docs`). |
+| Backend | Respuestas | `201` con la reserva creada (`id`, laboratorio, fecha, horas, `estado: "Activa"`, `responsable`); `400` si faltan campos, el formato es inválido, la hora final no es posterior a la inicial o el laboratorio está fuera de servicio; `401` sin sesión; `404` si el laboratorio no existe. |
+| Frontend | `src/components/ReservaForm.jsx` | Muestra el laboratorio y el responsable (solo lectura) y los campos fecha, hora de inicio y hora de finalización; valida campos vacíos y hora final posterior a la inicial. |
+| Frontend | `src/services/reservaService.js` | Envía la reserva al backend; el formulario muestra la confirmación con el número de reserva. |
+| Frontend | `src/components/Disponibilidad.jsx` | Abre el formulario con el botón "Continuar con la reserva". |
 
-**Frontend:** `src/components/ReservaForm.jsx` muestra el laboratorio y el responsable (solo lectura) y los campos fecha, hora de inicio y hora de finalización. Valida campos vacíos y hora final posterior a la inicial, envía la reserva mediante `src/services/reservaService.js` y muestra la confirmación con el número de reserva. Se abre desde `Disponibilidad.jsx` con el botón "Continuar con la reserva".
+La arquitectura se describe en las *Notas de la solución — HU4*.
 
 ### Notas de la solución — HU4 (arquitectura del registro de reservas)
 
@@ -275,13 +289,15 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
                                                                                               └────────► laboratorioRepository
 ```
 
-- **Ruta** (`routes/reservaRoutes.js`): define `POST /api/reservas` y su documentación Swagger. Se monta en `app.js` detrás de `requireAuth`, por lo que sin token válido responde 401 (RNF1).
-- **Controlador** (`controllers/reservaController.js`): solo traduce HTTP ↔ servicio (201 al registrar; 400/401/404 según el tipo de error; 500 ante fallos inesperados).
-- **Servicio** (`services/reservaService.js`): contiene las reglas de negocio de HU4 (campos obligatorios, formato, hora final posterior a la inicial, laboratorio existente y habilitado) y asigna como responsable al **usuario autenticado** tomado del token (`req.usuario`), ignorando cualquier "responsable" enviado en el cuerpo. No depende de Express, por lo que se prueba con Jest.
-- **Repositorio** (`repositories/reservaRepository.js`): se agregó `crear()` que hace el `INSERT` en la tabla `Reservas` (estado inicial `Activa`) con consultas parametrizadas. Es el mismo repositorio que HU5/HU6 reutilizan para consultar reservas existentes.
-- **Persistencia**: la tabla `Reservas` ganó la columna `Responsable` (`backend/sql/schema.sql`; el script también la agrega a bases ya creadas).
-- **Frontend**: `components/ReservaForm.jsx` (formulario) y `services/reservaService.js` (consumo del API). El formulario se abre desde "Continuar con la reserva" de la pantalla de disponibilidad (HU3), prellenado con la fecha y el horario consultados.
-- **Alcance**: HU4 no valida el horario permitido (HU5) ni detecta traslapes entre reservas (HU6); esas reglas se agregan en sus historias de usuario.
+| Elemento | Archivo | Responsabilidad |
+|---|---|---|
+| Ruta | `routes/reservaRoutes.js` | Define `POST /api/reservas` y su documentación Swagger. Se monta en `app.js` detrás de `requireAuth`, por lo que sin token válido responde 401 (RNF1). |
+| Controlador | `controllers/reservaController.js` | Solo traduce HTTP ↔ servicio (201 al registrar; 400/401/404 según el tipo de error; 500 ante fallos inesperados). |
+| Servicio | `services/reservaService.js` | Reglas de negocio de HU4 (campos obligatorios, formato, hora final posterior a la inicial, laboratorio existente y habilitado). Asigna como responsable al **usuario autenticado** del token (`req.usuario`) e ignora cualquier "responsable" del cuerpo. No depende de Express, por lo que se prueba con Jest. |
+| Repositorio | `repositories/reservaRepository.js` | `crear()` hace el `INSERT` en `Reservas` (estado inicial `Activa`) con consultas parametrizadas. HU5 y HU6 reutilizan el mismo repositorio. |
+| Persistencia | `backend/sql/schema.sql` | La tabla `Reservas` tiene la columna `Responsable`; el script también la agrega a bases ya creadas. |
+| Frontend | `components/ReservaForm.jsx`, `services/reservaService.js` | Formulario y consumo del API. Se abre desde "Continuar con la reserva" (HU3), prellenado con la fecha y el horario consultados. |
+| Alcance | — | HU4 no valida el horario permitido (HU5) ni detecta traslapes (HU6); esas reglas están en sus historias de usuario. |
 
 ---
 
@@ -301,11 +317,14 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
-**Backend:** `backend/src/services/horarioService.js` centraliza las constantes y la generación de horas (apertura `07:00`, cierre `19:00`, intervalo de 30 minutos y duración máxima de 4 horas = 240 minutos). `backend/src/services/horarioValidacionService.js` contiene las reglas de HU5 y expone `validarHorarioReserva({ fecha, horaInicio, horaFin })`; ambos son módulos puros sin dependencias de Express ni de otros servicios, lo que permite probarlos de forma aislada. La validación se integra en `reservaService.js` (HU4), justo después de la validación de que la hora final sea posterior a la inicial, reutilizando el mismo patrón `{ exito, tipo, mensaje }` para que el controlador no necesite ningún cambio.
-
-**Frontend:** `components/ReservaForm.jsx` valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición, mostrando el mensaje de error de inmediato sin esperar la respuesta del backend. La hora inicial y la final se eligen en listas desplegables generadas en `utils/horario.js` (07:00–18:30 y 07:30–19:00, cada media hora), por lo que no es posible escribir una hora fuera del intervalo.
-
-**Alcance:** por ahora el horario de funcionamiento es fijo y global para todos los laboratorios (no varía por laboratorio individual), ya que el documento del proyecto no especifica horarios distintos entre ellos.
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `backend/src/services/horarioService.js` | Centraliza las constantes y la generación de horas: apertura `07:00`, cierre `19:00`, intervalo de 30 minutos y duración máxima de 4 horas (240 minutos). |
+| Backend | `backend/src/services/horarioValidacionService.js` | Reglas de HU5 en `validarHorarioReserva({ fecha, horaInicio, horaFin })`. Es un módulo puro, sin Express ni otros servicios, por lo que se prueba de forma aislada. |
+| Backend | `backend/src/services/reservaService.js` | Integra la validación justo después de comprobar que la hora final sea posterior a la inicial, con el mismo patrón `{ exito, tipo, mensaje }`, así el controlador no cambia. |
+| Frontend | `components/ReservaForm.jsx` | Valida los mismos tres criterios (fecha pasada, horario permitido y duración máxima) antes de enviar la petición y muestra el error de inmediato. |
+| Frontend | `utils/horario.js` | Genera las listas desplegables de hora inicial (07:00–18:30) y final (07:30–19:00), cada media hora, por lo que no se puede elegir una hora fuera del intervalo. |
+| Alcance | — | El horario de funcionamiento es fijo y global para todos los laboratorios, ya que el documento del proyecto no especifica horarios distintos entre ellos. |
 
 ---
 
@@ -325,13 +344,46 @@ ReservaForm.jsx ──► reservaService.js (front) ──HTTP POST──► /ap
 
 ### Implementación
 
-**Backend:** `backend/src/services/conflictoReservaService.js` expone `verificar({ laboratorioId, fecha, horaInicio, horaFin })`. Consulta las reservas activas del laboratorio en esa fecha mediante `reservaRepository.buscarActivasPorLaboratorioYFecha()` (el mismo repositorio de HU4; las canceladas se excluyen en la consulta SQL) y busca una que se traslape con la nueva. Dos horarios se traslapan cuando `inicioA < finB` y `inicioB < finA`. Si encuentra una, devuelve `{ hayConflicto: true, mensaje, reservaEnConflicto }`.
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `backend/src/services/conflictoReservaService.js` | `verificar({ laboratorioId, fecha, horaInicio, horaFin })` busca una reserva del mismo laboratorio y fecha que se traslape con la nueva. Dos horarios se traslapan cuando `inicioA < finB` y `inicioB < finA`. Si la encuentra, devuelve `{ hayConflicto: true, mensaje, reservaEnConflicto }`. |
+| Backend | `backend/src/repositories/reservaRepository.js` | `buscarActivasPorLaboratorioYFecha()` excluye las reservas canceladas en la consulta SQL. |
+| Backend | Reservas canceladas | El servicio también ignora las reservas con estado `Cancelada` (sin importar mayúsculas), así una cancelación (HU8) libera el horario aunque el repositorio cambie. |
+| Backend | `backend/src/services/reservaService.js` | Verifica el conflicto después de validar el horario (HU5) y el laboratorio, y antes del `INSERT`. Si hay conflicto devuelve el tipo `CONFLICTO`. |
+| Backend | `backend/src/controllers/reservaController.js` | Traduce `CONFLICTO` a **409**. Documentado en Swagger. |
+| Frontend | `services/reservaService.js` | Marca la respuesta con `conflicto: true` cuando el backend responde 409. |
+| Frontend | `components/ReservaForm.jsx` | Muestra "Horario no disponible" con el mensaje del backend (por ejemplo, *"El laboratorio ya está reservado de 10:00 a 12:00 en esa fecha. Elija otro horario."*) y conserva los datos para cambiar el horario. |
+| Diseño | — | La detección de conflictos vive en un servicio propio con una sola responsabilidad (cohesión) y solo depende del repositorio de reservas (bajo acoplamiento). Por eso se prueba con un mock del repositorio, sin SQL Server. |
 
-Se integra en `reservaService.registrar()` (HU4) después de validar el horario (HU5) y el laboratorio, y antes del `INSERT`. Si hay conflicto devuelve el error de tipo `CONFLICTO`, que `reservaController.js` traduce a **409**. Documentado en Swagger.
+---
 
-**Frontend:** `services/reservaService.js` marca la respuesta con `conflicto: true` cuando el backend responde 409, y `components/ReservaForm.jsx` muestra el título "Horario no disponible" con el mensaje del backend (por ejemplo, *"El laboratorio ya está reservado de 10:00 a 12:00 en esa fecha. Elija otro horario."*). El formulario conserva los datos para que el usuario cambie el horario.
+## HU7 — Consultar mis reservas
 
-**Diseño:** la detección de conflictos vive en un servicio propio con una sola responsabilidad (cohesión) y solo depende del repositorio de reservas (bajo acoplamiento). Por eso se prueba de forma aislada con un mock del repositorio, sin SQL Server.
+### Definición de hecho
+
+| Criterio | Descripción |
+|---|---|
+| Integración | El frontend consume correctamente `GET /api/reservas/mis-reservas`. |
+| Solo mis reservas | Se muestran únicamente las reservas del usuario autenticado; el filtro usa el usuario del token y se ignora cualquier usuario enviado por parámetro. |
+| Datos de cada reserva | Cada reserva muestra laboratorio, fecha, hora inicial, hora final y estado. |
+| Activas y canceladas | El usuario distingue claramente las reservas "Activa" y "Cancelada". |
+| Selección para cancelar | Desde la lista, el usuario puede seleccionar una reserva activa para cancelarla (HU8). |
+| Orden | Las reservas se muestran ordenadas por fecha y hora de inicio. |
+| Lista vacía | Si el usuario no tiene reservas, se muestra "Aún no tiene reservas registradas." |
+| Sin sesión | Sin token válido el backend responde 401 y el frontend solicita iniciar sesión. |
+| Pruebas | Las pruebas unitarias y de integración de HU7 se ejecutan y aprueban. |
+| Repositorio | El código está subido al repositorio con commits que referencian el PBI #8. |
+
+### Implementación
+
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Ruta | `routes/reservaRoutes.js` | Define `GET /api/reservas/mis-reservas`, protegida con `requireAuth` y documentada en Swagger. |
+| Controlador | `controllers/reservaController.js` | Responde 200 con la lista (vacía si no hay reservas), 401 sin usuario autenticado y 500 ante fallos de base de datos. |
+| Servicio | `services/reservaService.js` (`listarMisReservas`) | Devuelve las reservas del usuario del token, activas y canceladas. Nunca acepta un usuario enviado por parámetro. |
+| Repositorio | `repositories/reservaRepository.js` (`buscarPorResponsable`) | Consulta `Reservas` unida con `Laboratorios` y ordena por fecha, hora de inicio e id. |
+| Frontend | `src/components/MisReservas.jsx` | Lista las reservas con la etiqueta "Activa" o "Cancelada", el estado vacío y el botón "Reintentar" ante errores. |
+| Frontend | `src/services/reservaService.js` (`obtenerMisReservas`) | Consume el endpoint con el token; ante 401 cierra la sesión local. |
 
 ---
 
@@ -354,9 +406,14 @@ Se integra en `reservaService.registrar()` (HU4) después de validar el horario 
 
 ### Implementación
 
-**Backend:** endpoint `PATCH /api/reservas/{id}/cancelar` (protegido con `requireAuth`). Responde `200` con la reserva cancelada; `400` si el identificador no es válido; `401` sin sesión; `403` si el usuario no es el dueño ni Administrador; `404` si la reserva no existe; `409` si ya estaba cancelada. Documentado en Swagger (`/api-docs`).
-
-**Frontend:** `src/components/MisReservasCancelables.jsx` envuelve a `MisReservas.jsx` (HU7) y le agrega la acción "Cancelar": abre el diálogo de confirmación, llama a `cancelarReserva(id)` de `src/services/reservaService.js`, muestra el resultado y recarga la lista. `Dashboard.jsx` usa este componente en la sección "Mis reservas".
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| Backend | `PATCH /api/reservas/{id}/cancelar` | Endpoint protegido con `requireAuth` y documentado en Swagger (`/api-docs`). |
+| Backend | Respuestas | `200` con la reserva cancelada; `400` si el identificador no es válido; `401` sin sesión; `403` si el usuario no es el dueño ni Administrador; `404` si la reserva no existe; `409` si ya estaba cancelada. |
+| Frontend | `src/components/MisReservasCancelables.jsx` | Envuelve a `MisReservas.jsx` (HU7) y agrega la acción "Cancelar": abre el diálogo de confirmación, llama a `cancelarReserva(id)`, muestra el resultado y recarga la lista. |
+| Frontend | `src/services/reservaService.js` (`cancelarReserva`) | Consume el endpoint con el token. |
+| Frontend | `src/components/Dashboard.jsx` | Usa el componente en la sección "Mis reservas". |
+| Disponibilidad | HU3 y HU6 | Una reserva cancelada deja de bloquear el horario: la consulta de disponibilidad y la detección de conflictos solo toman en cuenta las reservas activas. |
 
 ### Notas de la solución — HU8
 
@@ -366,12 +423,14 @@ MisReservasCancelables.jsx ──► reservaService.js (front) ──HTTP PATCH�
                                                reservaRoutes ► reservaController ► reservaService ► reservaRepository ► SQL Server
 ```
 
-- **Ruta** (`routes/reservaRoutes.js`): define `PATCH /api/reservas/:id/cancelar` y su documentación Swagger.
-- **Controlador** (`controllers/reservaController.js`): traduce el resultado del servicio a HTTP; se agregaron `NO_AUTORIZADO → 403` y `YA_CANCELADA → 409`.
-- **Servicio** (`services/reservaService.js`, función `cancelar`): contiene las reglas de negocio en este orden: sesión válida → identificador entero positivo → la reserva existe → el usuario es el dueño o Administrador → la reserva no está ya cancelada. Solo entonces actualiza.
-- **Repositorio** (`repositories/reservaRepository.js`): se agregaron `buscarPorId()` y `cancelar()`, que ejecuta `UPDATE Reservas SET Estado = 'Cancelada'` con consultas parametrizadas. No se hace `DELETE`.
-- **Frontend**: se usó un componente envoltorio para no modificar `MisReservas.jsx` (HU7); el envoltorio lo vuelve a montar tras cancelar para refrescar la lista.
-- **Alcance:** "Mis reservas" lista solo las reservas del usuario autenticado, por lo que el Administrador cancela reservas ajenas únicamente mediante la API (cubierto por pruebas); no hay pantalla para ello.
+| Elemento | Archivo | Responsabilidad |
+|---|---|---|
+| Ruta | `routes/reservaRoutes.js` | Define `PATCH /api/reservas/:id/cancelar` y su documentación Swagger. |
+| Controlador | `controllers/reservaController.js` | Traduce el resultado del servicio a HTTP; se agregaron `NO_AUTORIZADO → 403` y `YA_CANCELADA → 409`. |
+| Servicio | `services/reservaService.js` (`cancelar`) | Reglas en este orden: sesión válida → identificador entero positivo → la reserva existe → el usuario es el dueño o Administrador → la reserva no está ya cancelada. Solo entonces actualiza. |
+| Repositorio | `repositories/reservaRepository.js` | `buscarPorId()` y `cancelar()`, que ejecuta `UPDATE Reservas SET Estado = 'Cancelada'` con consultas parametrizadas. No se hace `DELETE`. |
+| Frontend | `MisReservasCancelables.jsx` | Componente envoltorio para no modificar `MisReservas.jsx` (HU7); lo vuelve a montar tras cancelar para refrescar la lista. |
+| Alcance | — | "Mis reservas" lista solo las reservas del usuario autenticado, por lo que el Administrador cancela reservas ajenas únicamente mediante la API (cubierto por pruebas); no hay pantalla para ello. |
 
 ---
 
@@ -389,10 +448,12 @@ MisReservasCancelables.jsx ──► reservaService.js (front) ──HTTP PATCH�
 
 ### Implementación
 
-- **Hash de contraseñas:** `bcryptjs` genera y verifica los hashes. El repositorio de usuarios (`usuarioRepository.js`) ya no compara contraseñas directamente; la comparación (`bcrypt.compare`) ocurre en `authService.js`.
-- **Autenticación por token (JWT):** al iniciar sesión exitosamente, el backend genera un token JWT (`jsonwebtoken`) que el frontend guarda en `sessionStorage` y envía en el header `Authorization: Bearer <token>` en cada petición a rutas protegidas.
-- **Middleware de protección:** `backend/src/middleware/authMiddleware.js` expone `requireAuth` (verifica el token) y `requireRole` (verifica el rol). `requireAuth` se aplica a todas las rutas bajo `/api/laboratorios` en `app.js`.
-- **Frontend:** `authService.js` guarda y expone el token; `laboratorioService.js` lo envía en cada petición y, si el backend responde 401, cierra la sesión local y solicita volver a iniciar sesión.
+| Aspecto | Archivo | Implementación |
+|---|---|---|
+| Hash de contraseñas | `authService.js`, `usuarioRepository.js` | `bcryptjs` genera y verifica los hashes. El repositorio ya no compara contraseñas; la comparación (`bcrypt.compare`) ocurre en `authService.js`. |
+| Autenticación por token (JWT) | `authService.js` | Al iniciar sesión, el backend genera un token JWT (`jsonwebtoken`) que el frontend guarda en `sessionStorage` y envía en el header `Authorization: Bearer <token>`. |
+| Middleware de protección | `backend/src/middleware/authMiddleware.js` | `requireAuth` verifica el token y `requireRole` verifica el rol. `requireAuth` se aplica en `app.js` a `/api/laboratorios` y `/api/reservas`. |
+| Frontend | `authService.js`, `laboratorioService.js`, `reservaService.js` | Guardan y envían el token; si el backend responde 401, cierran la sesión local y solicitan volver a iniciar sesión. |
 
 ---
 
@@ -540,6 +601,7 @@ Misma convención de la columna **Estado** que en las demás tablas.
 | Identificador inválido | `abc`, `0`, `-3`, `1.5` o sin valor | Responde 400 "El identificador de la reserva no es válido." | Exitosa |
 | No se borra la reserva | Cancelar una reserva | La fila sigue en `Reservas` con estado "Cancelada" (el conteo de filas no baja). | Exitosa |
 | Horario liberado | Reserva activa que bloquea a otro usuario; luego se cancela | Antes: "No disponible"/409; después se puede registrar otra reserva en el mismo horario. | Exitosa |
+| Disponibilidad tras cancelar | Consultar `GET /api/laboratorios/{id}/disponibilidad` del horario antes y después de cancelar | Antes responde "No disponible"; después responde "Disponible". Las demás reservas activas del día siguen bloqueando su horario. | Exitosa |
 | Error de base de datos | Falla SQL Server al cancelar | Responde 500 con mensaje genérico; el servidor no se cae. | Exitosa |
 | Confirmación en la interfaz | Clic en "Cancelar" en "Mis reservas" | Aparece el diálogo "¿Cancelar esta reserva?"; "Conservar reserva" no cambia nada. | Exitosa |
 | Resultado en la interfaz | Confirmar con "Sí, cancelar reserva" | Se muestra el aviso de éxito y la reserva aparece como "Cancelada" en la lista. | Exitosa |
@@ -576,6 +638,48 @@ Misma convención de la columna **Estado** que en las demás tablas.
 
 ---
 
+## Relación entre criterios de aceptación y pruebas
+
+Cada criterio de aceptación de las historias del Sprint 4 (y de HU6, que se ajustó para las cancelaciones) con las pruebas que lo verifican. Las pruebas unitarias se identifican por archivo e ID; las de integración, por su ID `I-...`; las manuales, por el nombre del caso en [Casos de prueba por historia de usuario](#casos-de-prueba-por-historia-de-usuario). Misma convención de la columna **Estado**.
+
+### HU6 — Evitar conflictos entre reservas
+
+| Criterio de aceptación | Prueba asociada | Estado |
+|---|---|---|
+| No deben permitirse dos reservas para el mismo laboratorio cuando sus horarios se traslapen. | `conflictoReservaService.test.js` C-N01; `reservaConflicto.test.js` C-I01; I-HU6-01 | Exitosa |
+| El sistema debe detectar conflictos parciales y completos entre horarios. | `conflictoReservaService.test.js` C-N02 (traslape al inicio, al final, dentro y cubriendo); I-HU6-02 | Exitosa |
+| Las reservas de laboratorios diferentes podrán utilizar el mismo horario. | `conflictoReservaService.test.js` C-P05 (consulta por laboratorio y fecha); caso manual "Otro laboratorio" | Exitosa |
+| Cuando exista un conflicto, el sistema debe rechazar la nueva reserva. | `reservaConflicto.test.js` C-I01; I-HU6-01; I-HU6-02 | Exitosa |
+| El sistema debe informar que el laboratorio no se encuentra disponible en el horario solicitado. | `conflictoReservaService.test.js` C-N04; `reservaConflicto.test.js` C-I03 (409); caso manual "Mensaje en la interfaz" | Exitosa |
+| Las reservas canceladas no generan conflicto. | `disponibilidadCancelada.test.js` D-P01, D-P02 y D-N01; I-HU6-04 | Exitosa |
+
+### HU7 — Consultar mis reservas
+
+| Criterio de aceptación | Prueba asociada | Estado |
+|---|---|---|
+| El sistema debe mostrar únicamente las reservas correspondientes al usuario autenticado. | `misReservas.test.js` P01, P02, R03 y R04; I-HU7-01 a I-HU7-04; I-HU7-05 | Exitosa |
+| Cada reserva debe mostrar laboratorio, fecha, hora inicial, hora final y estado. | `misReservas.test.js` P04; caso manual "Datos de cada reserva" | Exitosa |
+| El usuario debe poder identificar claramente las reservas activas y las canceladas. | `misReservas.test.js` P03; I-HU7-01 a I-HU7-04; caso manual "Activas y canceladas" | Exitosa |
+| Desde esta consulta, el usuario podrá seleccionar una reserva activa para cancelarla. | Caso manual "Confirmación en la interfaz" (HU-8): el botón "Cancelar" solo aparece en las reservas activas | Exitosa |
+| Las reservas se muestran ordenadas por fecha (criterio del equipo). | I-HU7-01 a I-HU7-04; caso manual "Orden por fecha" | Exitosa |
+| Un usuario sin reservas recibe una lista vacía (criterio del equipo). | `misReservas.test.js` N01, N02 y C02; caso manual "Usuario sin reservas" | Exitosa |
+| Sin sesión, el sistema rechaza la consulta (criterio del equipo). | `misReservas.test.js` C03, R01 y R02; I-HU7-06 | Exitosa |
+
+### HU8 — Cancelar una reserva
+
+| Criterio de aceptación | Prueba asociada | Estado |
+|---|---|---|
+| El usuario debe poder seleccionar una de sus reservas existentes. | `cancelarReserva.test.js` P01; I-HU8-01; caso manual "Confirmación en la interfaz" | Exitosa |
+| Un usuario no debe poder cancelar una reserva perteneciente a otro usuario. | `cancelarReserva.test.js` N01; I-HU8-02 (403) | Exitosa |
+| El administrador podrá cancelar cualquier reserva. | `cancelarReserva.test.js` P02; I-HU8-03 | Exitosa |
+| Una reserva cancelada no deberá impedir que otro usuario reserve posteriormente el mismo horario. | `disponibilidadCancelada.test.js` D-P01, D-P02 y D-I01; I-HU8-04; I-DISP-01, I-DISP-02 e I-DISP-03 | Exitosa |
+| El sistema debe mostrar una confirmación cuando la cancelación sea realizada correctamente. | `cancelarReserva.test.js` P01 (mensaje "Reserva cancelada correctamente."); caso manual "Resultado en la interfaz" | Exitosa |
+| La cancelación cambia el estado a "Cancelada" sin borrar la reserva (criterio del equipo). | I-HU8-01; caso manual "No se borra la reserva" | Exitosa |
+| Una reserva inexistente o ya cancelada se rechaza (criterio del equipo). | `cancelarReserva.test.js` N02 y N03; I-HU8-05; I-HU8-06 | Exitosa |
+| Sin sesión, no se puede cancelar (criterio del equipo). | `cancelarReserva.test.js` N04; I-HU8-07 | Exitosa |
+
+---
+
 ## Pruebas unitarias
 
 Pruebas automatizadas con **Jest**, patrón **AAA** (Arrange, Act, Assert) y dependencias simuladas con mocks, por lo que no requieren SQL Server ni Docker.
@@ -598,7 +702,8 @@ npm run test:coverage    # con reporte de cobertura (backend/coverage/lcov-repor
 | `backend/tests/reservaConflicto.test.js` | Conflictos dentro del registro y respuesta 409 (HU6) | 3 |
 | `backend/tests/misReservas.test.js` | Consulta de mis reservas: servicio, controlador y ruta protegida (HU7) | 18 |
 | `backend/tests/cancelarReserva.test.js` | Cancelación de reservas: servicio (HU8) | 14 |
-| **Total** | | **105** |
+| `backend/tests/disponibilidadCancelada.test.js` | Reservas canceladas que no bloquean el horario (HU6 y HU8) | 5 |
+| **Total** | | **110** |
 
 Todas se ejecutan con `npm test` desde `backend/` y aprueban. Las pruebas de integración (Testcontainers) se describen en su propia sección, más abajo.
 
@@ -682,6 +787,22 @@ Cobertura de `conflictoReservaService.js`: **100 %** en sentencias, ramas, funci
 
 ---
 
+### Pruebas unitarias automatizadas de reservas canceladas
+
+`backend/tests/disponibilidadCancelada.test.js` (Jest, patrón AAA, repositorios simulados con mocks): **5 pruebas**.
+
+| ID | Prueba | Estado |
+|---|---|---|
+| D-P01 | Una reserva cancelada en el mismo horario no genera conflicto. | Exitosa |
+| D-P02 | El estado `cancelada` se reconoce sin importar mayúsculas. | Exitosa |
+| D-N01 | Con una reserva cancelada y una activa, el conflicto se informa con la activa. | Exitosa |
+| D-N02 | Una reserva sin estado se trata como activa y sí genera conflicto. | Exitosa |
+| D-I01 | Otro usuario puede registrar el horario de una reserva cancelada (`crear` se llama una vez). | Exitosa |
+
+Con estas pruebas, `conflictoReservaService.js` mantiene **100 %** de cobertura en sentencias, ramas, funciones y líneas.
+
+---
+
 ## Pruebas de integración (Testcontainers)
 
 Verifican la interacción real entre la lógica de negocio, la capa de persistencia y una base de datos relacional, sin mocks ni estructuras en memoria para la base de datos.
@@ -693,7 +814,7 @@ Verifican la interacción real entre la lógica de negocio, la capa de persisten
 | Ubicación | `backend/tests/Integration/` (fixture `testcontainersSetup.js` y archivos `*.integration.test.js`). |
 | Aislamiento | Cada archivo de pruebas levanta su propio contenedor y lo elimina al terminar. No usa `.env` ni ninguna base compartida entre integrantes. |
 
-**Fixture y Reset/Seed** (`testcontainersSetup.js`, compartido por HU-4, HU-5 y HU-6):
+**Fixture y Reset/Seed** (`testcontainersSetup.js`, compartido por todas las pruebas de integración):
 
 - `iniciarContenedor()` (en `beforeAll`) levanta SQL Server, crea la base `QualityLabDB`, aplica `backend/sql/schema.sql` y apunta las variables `DB_*` de la aplicación al contenedor, de modo que los repositorios reales usan esa base.
 - `resetYSeed()` (en `beforeEach`) borra `Reservas` y `Laboratorios`, reinicia los identificadores y vuelve a cargar los datos semilla de `schema.sql`. Así cada prueba parte de un estado conocido y no depende del orden de ejecución ni de lo que dejó otra prueba.
@@ -722,8 +843,11 @@ Verifican la interacción real entre la lógica de negocio, la capa de persisten
 | I-HU8-05 - Reserva ya cancelada | `hu8-cancelar-reserva.integration.test.js` | HU-8: la segunda cancelación devuelve `YA_CANCELADA` y no cambia el número de filas. |
 | I-HU8-06 - Reserva inexistente | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 404. |
 | I-HU8-07 - Sin token | `hu8-cancelar-reserva.integration.test.js` | HU-8: la API responde 401. |
+| I-DISP-01 - Disponible tras cancelar | `disponibilidad-cancelacion.integration.test.js` | HU-3 + HU-8: el horario pasa de "No disponible" a "Disponible" al cancelar la reserva. |
+| I-DISP-02 - `GET /api/laboratorios/{id}/disponibilidad` tras cancelar | `disponibilidad-cancelacion.integration.test.js` | HU-3 + HU-8: después de `PATCH /api/reservas/{id}/cancelar`, la API de disponibilidad responde 200 con `disponible: true`. |
+| I-DISP-03 - Las demás reservas siguen activas | `disponibilidad-cancelacion.integration.test.js` | HU-6 + HU-8: cancelar una reserva no libera las otras reservas activas del mismo día; un traslape con ellas sigue dando `CONFLICTO`. |
 
-**Resultado:** las 29 pruebas de integración (5 archivos) y las 105 pruebas unitarias (8 archivos) aprobaron en la ejecución local.
+**Resultado:** las 32 pruebas de integración (6 archivos) y las 110 pruebas unitarias (9 archivos) aprobaron en la ejecución local.
 
 **Cómo ejecutarlas:**
 
@@ -737,7 +861,7 @@ npm test                   # pruebas unitarias (no requieren Docker)
 npm run test:all           # unitarias + integración
 ```
 
-Las pruebas de integración de HU-4, HU-5 y HU-6 se ejecutaron 3 veces seguidas con el mismo resultado. Las de HU-7, HU-8 y los casos nuevos de horario de HU-5 se ejecutaron con `npm run test:integration` y aprobaron (29 en total).
+Las pruebas de integración de HU-4, HU-5 y HU-6 se ejecutaron 3 veces seguidas con el mismo resultado. Las de HU-7, HU-8, disponibilidad tras cancelar y los casos nuevos de horario de HU-5 se ejecutaron con `npm run test:integration` y aprobaron (32 en total).
 
 ---
 

@@ -9,14 +9,18 @@ function seTraslapan(inicioA, finA, inicioB, finB) {
   return inicioA < finB && inicioB < finA;
 }
 
+function estaCancelada(reserva) {
+  return String(reserva.estado || '').trim().toLowerCase() === 'cancelada';
+}
+
 async function verificar({ laboratorioId, fecha, horaInicio, horaFin }) {
   const reservas = (await reservaRepository.buscarActivasPorLaboratorioYFecha(laboratorioId, fecha)) || [];
 
   const inicio = aMinutos(horaInicio);
   const fin = aMinutos(horaFin);
 
-  const reservaEnConflicto = reservas.find((r) =>
-    seTraslapan(inicio, fin, aMinutos(r.horaInicio), aMinutos(r.horaFin))
+  const reservaEnConflicto = reservas.find(
+    (r) => !estaCancelada(r) && seTraslapan(inicio, fin, aMinutos(r.horaInicio), aMinutos(r.horaFin))
   );
 
   if (reservaEnConflicto) {
