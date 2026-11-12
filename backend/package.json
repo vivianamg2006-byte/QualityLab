@@ -10,7 +10,8 @@
     "test:unit": "jest --runInBand --testPathIgnorePatterns=Integration",
     "test:integration": "jest --runInBand --testPathPatterns=Integration",
     "test:all": "jest --runInBand",
-    "test:coverage": "jest --coverage --runInBand --testPathIgnorePatterns=Integration"
+    "test:coverage": "jest --coverage --runInBand --testPathIgnorePatterns=Integration",
+    "test:coverage:datos": "jest tests/usuarioRepository.test.js tests/hashContrasena.test.js tests/db.test.js --coverage --collectCoverageFrom=src/repositories/usuarioRepository.js --collectCoverageFrom=src/data/usuariosData.js --collectCoverageFrom=src/config/db.js --runInBand"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
