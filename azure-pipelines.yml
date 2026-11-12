@@ -125,13 +125,15 @@ steps:
         grafana/k6 run /scripts/smoke.js --summary-export=/resultados/summary-smoke.json
     displayName: 'k6: prueba de humo (smoke)'
 
-  # 4) Prueba de emisión de reserva (HU4). Persona 2 entrega el script: descomentar cuando exista k6/reserva.js
-  # - script: |
-  #     docker run --rm --network host --user "$(id -u):$(id -g)" \
-  #       -v $(System.DefaultWorkingDirectory)/k6:/scripts \
-  #       -v $(K6_RESULTADOS):/resultados \
-  #       grafana/k6 run /scripts/reserva.js --summary-export=/resultados/summary-reserva.json
-  #   displayName: 'k6: prueba de reserva (HU4)'
+    # 4) Prueba de emisión de reserva (HU4): login → GET /api/laboratorios → POST /api/reservas.
+  #    --summary-export genera summary-reserva.json. Si un umbral de reserva.js no se cumple,
+  #    k6 termina con error y el pipeline queda en rojo.
+  - script: |
+      docker run --rm --network host --user "$(id -u):$(id -g)" \
+        -v $(System.DefaultWorkingDirectory)/k6:/scripts \
+        -v $(K6_RESULTADOS):/resultados \
+        grafana/k6 run /scripts/reserva.js --summary-export=/resultados/summary-reserva.json
+    displayName: 'k6: prueba de reserva (HU4)'
 
   # 5) Publicar los summary-*.json como artefacto del pipeline (aunque una prueba falle)
   - task: PublishPipelineArtifact@1
