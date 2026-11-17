@@ -3,3 +3,5 @@ node_modules/
 .env.local
 !.env.example
 coverage/
+ReservaLab-UTN/playwright-report/
+ReservaLab-UTN/test-results/
