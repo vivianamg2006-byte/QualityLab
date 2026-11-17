@@ -143,7 +143,36 @@ steps:
       targetPath: '$(K6_RESULTADOS)'
       artifact: 'k6-resultados'
 
-  # 6) Limpieza: eliminar el contenedor de SQL Server
+  # 6) Pruebas E2E con Playwright (HU-1 a HU-8). Usan el backend y el SQL Server ya levantados arriba;
+  #    Playwright levanta solo el frontend (ver ReservaLab-UTN/playwright.config.js).
+  - script: npm ci && npx playwright install --with-deps chromium
+    displayName: 'Playwright: instalar dependencias y navegador'
+    workingDirectory: ReservaLab-UTN
+
+  - script: npx playwright test
+    displayName: 'Playwright: ejecutar pruebas E2E'
+    workingDirectory: ReservaLab-UTN
+    env:
+      CI: 'true'
+      VITE_USAR_MOCK: 'false'
+      VITE_API_URL: 'http://localhost:3000'
+
+  # Publicar el reporte HTML y las evidencias (aunque una prueba falle)
+  - task: PublishPipelineArtifact@1
+    displayName: 'Playwright: publicar reporte'
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: 'ReservaLab-UTN/playwright-report'
+      artifact: 'playwright-report'
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Playwright: publicar capturas y trazas de fallos'
+    condition: failed()
+    inputs:
+      targetPath: 'ReservaLab-UTN/test-results'
+      artifact: 'playwright-test-results'
+
+  # 7) Limpieza: eliminar el contenedor de SQL Server
   - script: docker rm -f sqlserver-k6
     displayName: 'k6: eliminar contenedor de SQL Server'
     condition: always()
