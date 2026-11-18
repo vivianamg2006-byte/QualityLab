@@ -5,3 +5,4 @@ node_modules/
 coverage/
 ReservaLab-UTN/playwright-report/
 ReservaLab-UTN/test-results/
+summary-*.json
