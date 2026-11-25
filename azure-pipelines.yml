@@ -24,12 +24,24 @@ steps:
     inputs:
       versionSpec: $(NODE_VERSION)
 
+  # ---------- SonarQube Cloud: análisis estático (Taller Semana 10) ----------
+  # 1) Preparar el análisis. Debe ir ANTES de las pruebas y la compilación.
+  #    La configuración del proyecto (claves, carpetas, cobertura) está en sonar-project.properties.
+  - task: SonarCloudPrepare@4
+    displayName: 'SonarQube Cloud: preparar análisis'
+    inputs:
+      SonarCloud: 'SonarCloud'   # nombre de la service connection en Azure DevOps
+      organization: 'qualitylab-utn'
+      scannerMode: 'cli'
+      configMode: 'file'   # lee sonar-project.properties de la raíz
+
   # ---------- Backend: restauración y pruebas unitarias ----------
   - script: npm ci
     displayName: 'Backend: restaurar dependencias'
     workingDirectory: backend
 
-  - script: npm test -- --ci --reporters=default --reporters=jest-junit
+  # --coverage genera backend/coverage/lcov.info, que SonarQube Cloud usa como cobertura.
+  - script: npm test -- --ci --reporters=default --reporters=jest-junit --coverage --coverageReporters=lcov
     displayName: 'Backend: pruebas unitarias'
     workingDirectory: backend
     env:
@@ -80,6 +92,18 @@ steps:
       testRunTitle: 'Pruebas de integración'
       failTaskOnFailedTests: true
 
+  # ---------- SonarQube Cloud: ejecutar el análisis ----------
+  # 2) Analiza el código (después de compilar y probar)
+  - task: SonarCloudAnalyze@4
+    displayName: 'SonarQube Cloud: ejecutar análisis'
+
+  # 3) Publica el resultado del Quality Gate en la ejecución del pipeline
+  - task: SonarCloudPublish@4
+    displayName: 'SonarQube Cloud: publicar Quality Gate'
+    inputs:
+      pollingTimeoutSec: '300'
+
+
   # ================= Pruebas de rendimiento con k6 (Tarea Semana 9) =================
   # Se ejecutan al final: solo corren si las pruebas anteriores pasaron.
   # Si un umbral (threshold) de k6 no se cumple, k6 termina con error y el paso falla.
@@ -125,7 +149,7 @@ steps:
         grafana/k6 run /scripts/smoke.js --summary-export=/resultados/summary-smoke.json
     displayName: 'k6: prueba de humo (smoke)'
 
-    # 4) Prueba de emisión de reserva (HU4): login → GET /api/laboratorios → POST /api/reservas.
+  # 4) Prueba de emisión de reserva (HU4): login → GET /api/laboratorios → POST /api/reservas.
   #    --summary-export genera summary-reserva.json. Si un umbral de reserva.js no se cumple,
   #    k6 termina con error y el pipeline queda en rojo.
   - script: |
