@@ -875,6 +875,34 @@ Las pruebas de integración de HU-4, HU-5 y HU-6 se ejecutaron 3 veces seguidas 
 
 ---
 
+### HU4-E2E-02 — Escenario negativo: campos obligatorios vacíos
+
+Archivo: `ReservaLab-UTN/e2e/hu4/hu4CamposObligatorios.spec.js` (Playwright). Reutiliza `iniciarSesion`, `consultarDisponibilidad` y `fechaFutura` de `e2e/helpers.js`.
+
+Flujo: inicia sesión con `juan`, consulta la disponibilidad del Laboratorio de Redes, abre el formulario con "Continuar con la reserva", deja vacío **un** campo obligatorio y pulsa "Registrar reserva".
+
+| Prueba | Campo vacío | Resultado esperado | Estado |
+|---|---|---|---|
+| HU4-E2E-02 | Fecha | Se muestra "Todos los campos son obligatorios: fecha, hora de inicio y hora de finalización." y no aparece "Reserva confirmada". | Exitosa |
+| HU4-E2E-02 | Hora de inicio | Mismo mensaje; la reserva no se registra. | Exitosa |
+| HU4-E2E-02 | Hora de finalización | Mismo mensaje; la reserva no se registra. | Exitosa |
+
+Cada caso adjunta una captura de la validación al reporte HTML de Playwright (`npx playwright show-report`).
+
+**Cómo ejecutarla** (con SQL Server y el backend en `http://localhost:3000`; Playwright levanta el frontend solo):
+
+```bash
+cd ReservaLab-UTN
+npx playwright test e2e/hu4/hu4CamposObligatorios.spec.js
+```
+
+**Limitaciones conocidas:**
+- Verifica la validación del formulario en el frontend; no envía la petición al backend.
+- Depende del texto exacto del mensaje de validación: si cambia, la prueba debe actualizarse.
+- Usa el usuario de pruebas `juan` y no crea reservas, por lo que no deja datos en la base.
+
+---
+
 ## Integración continua (CI)
 
 El proyecto usa **Azure Pipelines** como pipeline de integración continua. La definición está en `azure-pipelines.yml`, en la raíz del repositorio.
