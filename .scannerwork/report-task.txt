@@ -1,0 +1,6 @@
+organization=qualitylab-utn
+projectKey=QualityLab-UTN_ReservaLab-UTN
+serverUrl=https://sonarcloud.io
+dashboardUrl=https://sonarcloud.io/dashboard?id=QualityLab-UTN_ReservaLab-UTN
+ceTaskId=AaIEyRNsJK9YuMfKif-g
+ceTaskUrl=https://sonarcloud.io/api/ce/task?id=AaIEyRNsJK9YuMfKif-g
