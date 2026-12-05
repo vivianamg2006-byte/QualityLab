@@ -21,6 +21,7 @@ function reserva(horaInicio, horaFin, estado) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  reservaRepository.conBloqueoReserva.mockImplementation((_laboratorioId, _fecha, tarea) => tarea());
 });
 
 describe('HU-8 / HU-6 - Una reserva cancelada no bloquea el horario', () => {

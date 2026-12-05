@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { registrarReserva } from '../services/reservaService'
 import { obtenerSesion } from '../services/authService'
 import { HORAS_FIN, HORAS_INICIO, HORA_APERTURA, HORA_CIERRE, DURACION_MAXIMA_MINUTOS } from '../utils/horario'
@@ -16,61 +16,70 @@ function ReservaForm({ laboratorio, valoresIniciales, onCancelar, onReservaRegis
   const [error, setError] = useState('')
   const [conflicto, setConflicto] = useState(false)
   const [reserva, setReserva] = useState(null)
+  const enviandoRef = useRef(false)
 
   async function manejarSubmit(evento) {
     evento.preventDefault()
+
+    // El estado "enviando" deshabilita el botón, pero React puede tardar un
+    // render en reflejarlo. El ref bloquea envíos simultáneos de inmediato.
+    if (enviandoRef.current) return
+    enviandoRef.current = true
     setError('')
     setConflicto(false)
 
-    // Todos los campos son obligatorios.
-    if (!fecha || !horaInicio || !horaFin) {
-      setError('Todos los campos son obligatorios: fecha, hora de inicio y hora de finalización.')
-      return
-    }
-    // La hora final debe ser posterior a la inicial.
-    if (horaFin <= horaInicio) {
-      setError('La hora final debe ser posterior a la hora inicial.')
-      return
-    }
+    try {
+      // Todos los campos son obligatorios.
+      if (!fecha || !horaInicio || !horaFin) {
+        setError('Todos los campos son obligatorios: fecha, hora de inicio y hora de finalización.')
+        return
+      }
+      // La hora final debe ser posterior a la inicial.
+      if (horaFin <= horaInicio) {
+        setError('La hora final debe ser posterior a la hora inicial.')
+        return
+      }
 
-    
-    // HU-5: la fecha no puede ser anterior a hoy.
-    const hoy = fechaLocal()
-    if (fecha < hoy) {
-      setError('No se pueden registrar reservas en fechas anteriores a la fecha actual.')
-      return
-    }
+      // HU-5: la fecha no puede ser anterior a hoy.
+      const hoy = fechaLocal()
+      if (fecha < hoy) {
+        setError('No se pueden registrar reservas en fechas anteriores a la fecha actual.')
+        return
+      }
 
-    // HU-5: horario permitido del laboratorio (07:00 a 19:00, constantes de utils/horario.js).
-    if (horaInicio < HORA_APERTURA || horaFin > HORA_CIERRE) {
-      setError(`El laboratorio solo puede reservarse entre las ${HORA_APERTURA} y las ${HORA_CIERRE}.`)
-      return
-    }
+      // HU-5: horario permitido del laboratorio (07:00 a 19:00, constantes de utils/horario.js).
+      if (horaInicio < HORA_APERTURA || horaFin > HORA_CIERRE) {
+        setError(`El laboratorio solo puede reservarse entre las ${HORA_APERTURA} y las ${HORA_CIERRE}.`)
+        return
+      }
 
-    // HU-5: duración máxima de 4 horas.
-    const [hIni, mIni] = horaInicio.split(':').map(Number)
-    const [hFin, mFin] = horaFin.split(':').map(Number)
-    const duracionMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni)
-    if (duracionMinutos > DURACION_MAXIMA_MINUTOS) {
-      setError('Una reserva no puede superar la duración máxima de 4 horas.')
-      return
-    }
+      // HU-5: duración máxima de 4 horas.
+      const [hIni, mIni] = horaInicio.split(':').map(Number)
+      const [hFin, mFin] = horaFin.split(':').map(Number)
+      const duracionMinutos = (hFin * 60 + mFin) - (hIni * 60 + mIni)
+      if (duracionMinutos > DURACION_MAXIMA_MINUTOS) {
+        setError('Una reserva no puede superar la duración máxima de 4 horas.')
+        return
+      }
 
-    setEnviando(true)
-    const respuesta = await registrarReserva({
-      laboratorioId: laboratorio.id,
-      fecha,
-      horaInicio,
-      horaFin,
-    })
-    setEnviando(false)
+      setEnviando(true)
+      const respuesta = await registrarReserva({
+        laboratorioId: laboratorio.id,
+        fecha,
+        horaInicio,
+        horaFin,
+      })
 
-    if (respuesta.exito) {
-      setReserva(respuesta.reserva)
-      if (onReservaRegistrada) onReservaRegistrada(respuesta.reserva)
-    } else {
-      setError(respuesta.mensaje)
-      setConflicto(Boolean(respuesta.conflicto))
+      if (respuesta.exito) {
+        setReserva(respuesta.reserva)
+        if (onReservaRegistrada) onReservaRegistrada(respuesta.reserva)
+      } else {
+        setError(respuesta.mensaje)
+        setConflicto(Boolean(respuesta.conflicto))
+      }
+    } finally {
+      enviandoRef.current = false
+      setEnviando(false)
     }
   }
 

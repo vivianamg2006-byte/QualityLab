@@ -6,6 +6,56 @@ const router = express.Router();
 /**
  * @swagger
  * /api/reservas:
+ *   get:
+ *     summary: Lista las reservas activas para el calendario
+ *     description: >
+ *       Devuelve las reservas activas de todos los usuarios, con el nombre del laboratorio,
+ *       para que el calendario muestre los horarios ocupados. Requiere sesión.
+ *       Las reservas canceladas no se incluyen porque ya no ocupan horario.
+ *       Un Administrador puede cancelar cualquier reserva con PATCH /api/reservas/{id}/cancelar (HU8).
+ *     tags: [Reservas]
+ *     responses:
+ *       200:
+ *         description: Lista de reservas activas
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                   laboratorioId:
+ *                     type: integer
+ *                   laboratorio:
+ *                     type: string
+ *                     example: Laboratorio de Redes
+ *                   fecha:
+ *                     type: string
+ *                     example: "2026-11-20"
+ *                   horaInicio:
+ *                     type: string
+ *                     example: "08:00"
+ *                   horaFin:
+ *                     type: string
+ *                     example: "10:00"
+ *                   estado:
+ *                     type: string
+ *                     example: Activa
+ *                   responsable:
+ *                     type: string
+ *                     example: juan
+ *       401:
+ *         description: Sin sesión o token inválido/expirado
+ *       500:
+ *         description: Error al consultar las reservas en SQL Server
+ */
+router.get('/', reservaController.listarCalendario);
+
+/**
+ * @swagger
+ * /api/reservas:
  *   post:
  *     summary: Registra una reserva de laboratorio (HU4)
  *     description: El responsable de la reserva es siempre el usuario autenticado (token JWT).

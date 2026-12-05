@@ -22,6 +22,7 @@ function reservaExistente(fecha) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  reservaRepository.conBloqueoReserva.mockImplementation((_laboratorioId, _fecha, tarea) => tarea());
 });
 
 describe('HU-6 - Conflictos al registrar una reserva', () => {

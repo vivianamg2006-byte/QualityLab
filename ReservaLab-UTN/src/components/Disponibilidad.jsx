@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { consultarDisponibilidad } from '../services/laboratorioService'
-import { HORAS_FIN, HORAS_INICIO } from '../utils/horario'
+import { DURACION_MAXIMA_MINUTOS, HORAS_FIN, HORAS_INICIO } from '../utils/horario'
 import { fechaLocal } from '../services/reservasLocales'
 import ReservaForm from './ReservaForm'
+
+function minutos(hora) {
+  const [h, m] = hora.split(':').map(Number)
+  return h * 60 + m
+}
 
 function Disponibilidad({ laboratorio, onVolver }) {
   const tituloRef = useRef(null)
@@ -42,6 +47,10 @@ function Disponibilidad({ laboratorio, onVolver }) {
     }
     if (horaFin <= horaInicio) {
       setError('La hora final debe ser mayor que la hora inicial.')
+      return
+    }
+    if (minutos(horaFin) - minutos(horaInicio) > DURACION_MAXIMA_MINUTOS) {
+      setError('Una reserva no puede superar la duración máxima de 4 horas.')
       return
     }
 

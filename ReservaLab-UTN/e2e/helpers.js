@@ -31,7 +31,7 @@ export async function iniciarSesion(page, usuario = 'juan') {
 // Va a Laboratorios, selecciona uno por nombre y consulta su disponibilidad.
 // Deja la pantalla mostrando el resultado ("Disponible" / "No disponible").
 export async function consultarDisponibilidad(page, { laboratorio, fecha, horaInicio, horaFin }) {
-  await page.locator('nav.main-nav').getByRole('button', { name: 'Laboratorios' }).click()
+  await page.locator('nav.main-nav').getByRole('button', { name: 'Laboratorios', exact: true }).click()
   await page.getByRole('button', { name: `Seleccionar ${laboratorio}` }).click()
   await page.getByLabel('Fecha').fill(fecha)
   await page.getByLabel('Hora inicial').selectOption(horaInicio)

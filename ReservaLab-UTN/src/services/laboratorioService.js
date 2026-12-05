@@ -72,6 +72,40 @@ export async function obtenerLaboratorios({ estado = '', ubicacion = '' } = {}) 
   }
 }
 
+// HU-9: PATCH /api/laboratorios/{id}/estado (solo Administrador)
+export async function actualizarEstadoLaboratorio(id, estado) {
+  try {
+    const respuesta = await fetch(`${API_URL}/api/laboratorios/${id}/estado`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...headersAutenticados(),
+      },
+      body: JSON.stringify({ estado }),
+    })
+
+    const mensajeSesion = manejarNoAutorizado(respuesta)
+    if (mensajeSesion) return { exito: false, mensaje: mensajeSesion, sesionExpirada: true }
+
+    const datos = await leerJson(respuesta)
+
+    if (respuesta.ok) {
+      return {
+        exito: true,
+        mensaje: datos.mensaje,
+        laboratorio: datos.laboratorio,
+      }
+    }
+
+    return {
+      exito: false,
+      mensaje: datos.mensaje || 'No se pudo actualizar el estado del laboratorio.',
+    }
+  } catch {
+    return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
+  }
+}
+
 // HU-3: GET /api/laboratorios/{id}/disponibilidad?fecha=&horaInicio=&horaFin=
 export async function consultarDisponibilidad(id, fecha, horaInicio, horaFin) {
   if (fecha && fecha < fechaLocal()) {

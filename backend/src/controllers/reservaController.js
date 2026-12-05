@@ -48,6 +48,24 @@ async function listarMisReservas(req, res) {
   }
 }
 
+// Calendario: GET /api/reservas
+async function listarCalendario(req, res) {
+  try {
+    const resultado = await reservaService.listarCalendario(req.usuario);
+
+    if (!resultado.exito) {
+      return res
+        .status(CODIGOS_HTTP[resultado.tipo] || 400)
+        .json({ mensaje: resultado.mensaje });
+    }
+
+    return res.status(200).json(resultado.reservas);
+  } catch (err) {
+    console.error('Error al consultar el calendario de reservas:', err.message);
+    return res.status(500).json({ mensaje: 'Error al consultar el calendario de reservas.' });
+  }
+}
+
 // HU8: PATCH /api/reservas/:id/cancelar
 async function cancelar(req, res) {
   try {
@@ -71,5 +89,6 @@ async function cancelar(req, res) {
 module.exports = {
   registrar,
   listarMisReservas,
+  listarCalendario,
   cancelar,
 };

@@ -84,6 +84,35 @@ export async function obtenerMisReservas() {
   }
 }
 
+// Calendario: GET /api/reservas
+// Consulta las reservas activas reales guardadas en SQL Server, no localStorage.
+export async function obtenerReservasCalendario() {
+  try {
+    const token = obtenerToken()
+    const respuesta = await fetch(`${API_URL}/api/reservas`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+
+    if (respuesta.status === 401) {
+      cerrarSesion()
+      return { exito: false, mensaje: MENSAJE_SESION_EXPIRADA, sesionExpirada: true }
+    }
+
+    const datos = await respuesta.json().catch(() => ({}))
+
+    if (respuesta.ok) {
+      return { exito: true, reservas: Array.isArray(datos) ? datos : [] }
+    }
+
+    return {
+      exito: false,
+      mensaje: datos.mensaje || 'No se pudieron cargar las reservas del calendario.',
+    }
+  } catch {
+    return { exito: false, mensaje: MENSAJE_SIN_CONEXION }
+  }
+}
+
 export async function eliminarReserva(id) {
   return eliminarLocal(id, obtenerSesion())
 }

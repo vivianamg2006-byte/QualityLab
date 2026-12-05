@@ -128,6 +128,24 @@ describe('HU-6 - Evitar conflictos entre reservas (integración con SQL Server)'
     ]);
   });
 
+  test('I-HU6-05 - Varias solicitudes simultáneas solo guardan una reserva', async () => {
+    // Arrange
+    const fecha = fechaFutura();
+    const datos = { laboratorioId: 1, fecha, horaInicio: '10:00', horaFin: '12:00' };
+
+    // Act: simula varios clics/reenvíos concurrentes de la misma reserva.
+    const resultados = await Promise.all(
+      Array.from({ length: 8 }, () => reservaService.registrar(datos, usuarioJuan))
+    );
+
+    // Assert: exactamente una se registra y las demás se rechazan por conflicto.
+    expect(resultados.filter((resultado) => resultado.exito)).toHaveLength(1);
+    expect(resultados.filter((resultado) => resultado.tipo === 'CONFLICTO')).toHaveLength(7);
+    expect(await reservasDelDia(1, fecha)).toEqual([
+      { horaInicio: '10:00', horaFin: '12:00', estado: 'Activa' },
+    ]);
+  });
+
   test('I-HU6-04 - Una reserva cancelada no bloquea el horario', async () => {
     // Arrange
     const fecha = fechaFutura();

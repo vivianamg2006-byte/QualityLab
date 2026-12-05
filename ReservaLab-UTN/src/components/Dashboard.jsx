@@ -3,25 +3,68 @@ import { cerrarSesion } from '../services/authService'
 import Laboratorios from './Laboratorios'
 import CalendarioReservas from './CalendarioReservas'
 import MisReservas from './MisReservasCancelables'
+import AdministrarEstadoLaboratorios from './AdministrarEstadoLaboratorios'
 import ThemeToggle from './ThemeToggle'
 import logoUTN from '../assets/images/Logo_Universidad_Técinca_Nacional_(Costa_Rica).svg'
 
+const SECCION_KEY = 'qualitylab_seccion'
+const SECCIONES_VALIDAS = [
+  'inicio',
+  'laboratorios',
+  'calendario',
+  'mis-reservas',
+  'estado-laboratorios',
+]
+
+function obtenerSeccionInicial(esAdministrador) {
+  try {
+    const seccionGuardada = sessionStorage.getItem(SECCION_KEY)
+    if (seccionGuardada === 'estado-laboratorios' && !esAdministrador) {
+      return 'inicio'
+    }
+    return SECCIONES_VALIDAS.includes(seccionGuardada)
+      ? seccionGuardada
+      : 'inicio'
+  } catch {
+    return 'inicio'
+  }
+}
+
+function guardarSeccion(seccion) {
+  try {
+    sessionStorage.setItem(SECCION_KEY, seccion)
+  } catch {
+    // Si el navegador bloquea sessionStorage, la navegación sigue funcionando.
+  }
+}
+
+function limpiarSeccion() {
+  try {
+    sessionStorage.removeItem(SECCION_KEY)
+  } catch {
+    // Ignorar si el navegador bloquea sessionStorage.
+  }
+}
+
 function Dashboard({ usuario, onLogout }) {
   const esAdministrador = usuario.rol === 'Administrador'
-  const [seccion, setSeccion] = useState('inicio')
+  const [seccion, setSeccion] = useState(() => obtenerSeccionInicial(esAdministrador))
   const [verDetalleLab, setVerDetalleLab] = useState(false)
   const laboratoriosRef = useRef(null)
 
   function manejarCerrarSesion() {
+    limpiarSeccion()
     cerrarSesion()
     onLogout()
   }
 
   function mostrarSeccion(destino) {
+    if (destino === 'estado-laboratorios' && !esAdministrador) return
     // Al entrar a "Laboratorios" desde la navegación se muestra siempre el listado.
     if (destino === 'laboratorios') {
       laboratoriosRef.current?.volverALista()
     }
+    guardarSeccion(destino)
     setSeccion(destino)
     document.getElementById('contenido-principal')?.focus()
   }
@@ -84,6 +127,18 @@ function Dashboard({ usuario, onLogout }) {
                   <span>Mis reservas</span>
                 </button>
               </li>
+              {esAdministrador && (
+                <li>
+                  <button
+                    type="button"
+                    aria-current={seccion === 'estado-laboratorios' ? 'page' : undefined}
+                    onClick={() => mostrarSeccion('estado-laboratorios')}
+                  >
+                    <IconoLaboratorio />
+                    <span>Estado de laboratorios</span>
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
 
@@ -132,6 +187,7 @@ function Dashboard({ usuario, onLogout }) {
             )}
             {seccion === 'calendario' && <li aria-current="page">Calendario</li>}
             {seccion === 'mis-reservas' && <li aria-current="page">Mis reservas</li>}
+            {seccion === 'estado-laboratorios' && <li aria-current="page">Estado de laboratorios</li>}
           </ol>
         </nav>
         {seccion === 'inicio' && (
@@ -219,6 +275,9 @@ function Dashboard({ usuario, onLogout }) {
         {seccion === 'calendario' && <CalendarioReservas usuario={usuario} />}
         {seccion === 'mis-reservas' && (
           <MisReservas onIrALaboratorios={() => mostrarSeccion('laboratorios')} />
+        )}
+        {seccion === 'estado-laboratorios' && esAdministrador && (
+          <AdministrarEstadoLaboratorios />
         )}
       </main>
     </div>

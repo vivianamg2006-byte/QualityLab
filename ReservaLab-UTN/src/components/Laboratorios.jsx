@@ -19,6 +19,11 @@ function Laboratorios({ onDetalleCambio, ref }) {
 
   function volverALista() {
     setSeleccionado(null)
+    // Refresca la lista al volver a ella para reflejar cambios de estado
+    // realizados por el Administrador (HU-9) sin recargar la página.
+    setCargando(true)
+    setError('')
+    setIntento((n) => n + 1)
     if (onDetalleCambio) onDetalleCambio(false)
   }
 

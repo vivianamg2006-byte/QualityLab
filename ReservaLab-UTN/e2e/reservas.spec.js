@@ -74,6 +74,20 @@ test.describe('Reservas y horario', () => {
     await expect(page.getByText('Reserva confirmada')).toHaveCount(0)
   })
 
+  test('RES-06 - Una consulta de disponibilidad de más de 4 horas se rechaza (HU-5)', async ({ page }) => {
+    await iniciarSesion(page, 'juan')
+    await seleccionarLaboratorio(page)
+
+    await page.getByLabel('Fecha').fill(fechaFutura(DIA_BASE + 3))
+    await page.getByLabel('Hora inicial').selectOption('08:00')
+    await page.getByLabel('Hora final').selectOption('12:30')
+    await page.getByRole('button', { name: 'Consultar disponibilidad' }).click()
+
+    await expect(page.getByRole('alert')).toHaveText('Una reserva no puede superar la duración máxima de 4 horas.')
+    await expect(page.getByRole('button', { name: 'Continuar con la reserva' })).toHaveCount(0)
+    await expect(page.getByText('Disponible', { exact: true })).toHaveCount(0)
+  })
+
   test('RES-05 - Un horario ocupado sale No disponible para otro usuario (HU-6)', async ({ page }) => {
     const fecha = fechaFutura(DIA_BASE + 1)
     await iniciarSesion(page, 'juan')

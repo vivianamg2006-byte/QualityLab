@@ -1,5 +1,6 @@
 const laboratorioRepository = require('../repositories/laboratorioRepository');
 const reservaRepository = require('../repositories/reservaRepository');
+const { DURACION_MAXIMA_MINUTOS } = require('./horarioService');
 
 // Reglas de negocio de HU3 - Consultar disponibilidad de un laboratorio.
 // Ahora es asíncrona porque los repositorios consultan SQL Server.
@@ -61,6 +62,15 @@ async function consultar(laboratorioId, fecha, horaInicio, horaFin) {
     return {
       exito: false,
       mensaje: 'La hora final debe ser mayor que la hora inicial.',
+    };
+  }
+
+  // HU5: la consulta de disponibilidad usa la misma duración máxima que la
+  // reserva, para no ofrecer como "Disponible" un horario que luego se rechaza.
+  if (aMinutos(horaFin) - aMinutos(horaInicio) > DURACION_MAXIMA_MINUTOS) {
+    return {
+      exito: false,
+      mensaje: 'Una reserva no puede superar la duración máxima de 4 horas.',
     };
   }
 

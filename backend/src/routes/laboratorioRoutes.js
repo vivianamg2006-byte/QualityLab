@@ -1,5 +1,6 @@
 const express = require('express');
 const laboratorioController = require('../controllers/laboratorioController');
+const { requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -48,6 +49,77 @@ const router = express.Router();
  *                     example: Habilitado
  */
 router.get('/', laboratorioController.listar);
+
+/**
+ * @swagger
+ * /api/laboratorios/{id}/estado:
+ *   patch:
+ *     summary: Cambia el estado de un laboratorio (HU9)
+ *     description: >
+ *       Solo un usuario con rol Administrador puede cambiar el estado.
+ *       "Fuera de servicio" impide reservar el laboratorio y lo marca como no disponible;
+ *       "Habilitado" vuelve a permitir reservas en los horarios libres.
+ *     tags: [Laboratorios]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         example: 1
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [estado]
+ *             properties:
+ *               estado:
+ *                 type: string
+ *                 enum: [Habilitado, Fuera de servicio]
+ *                 example: Fuera de servicio
+ *     responses:
+ *       200:
+ *         description: Laboratorio actualizado correctamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 mensaje:
+ *                   type: string
+ *                   example: Laboratorio marcado como fuera de servicio.
+ *                 laboratorio:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                     nombre:
+ *                       type: string
+ *                     ubicacion:
+ *                       type: string
+ *                     capacidad:
+ *                       type: integer
+ *                     estado:
+ *                       type: string
+ *                       enum: [Habilitado, Fuera de servicio]
+ *       400:
+ *         description: Identificador o estado inválido
+ *       401:
+ *         description: Sin sesión o token inválido/expirado
+ *       403:
+ *         description: El usuario no tiene rol Administrador
+ *       404:
+ *         description: Laboratorio no encontrado
+ *       500:
+ *         description: Error al actualizar el laboratorio en SQL Server
+ */
+router.patch(
+  '/:id/estado',
+  requireRole('Administrador'),
+  laboratorioController.actualizarEstado
+);
 
 /**
  * @swagger

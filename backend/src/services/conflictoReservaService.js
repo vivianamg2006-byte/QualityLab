@@ -13,8 +13,11 @@ function estaCancelada(reserva) {
   return String(reserva.estado || '').trim().toLowerCase() === 'cancelada';
 }
 
-async function verificar({ laboratorioId, fecha, horaInicio, horaFin }) {
-  const reservas = (await reservaRepository.buscarActivasPorLaboratorioYFecha(laboratorioId, fecha)) || [];
+async function verificar({ laboratorioId, fecha, horaInicio, horaFin }, crearRequest) {
+  const reservas =
+    (crearRequest
+      ? await reservaRepository.buscarActivasPorLaboratorioYFecha(laboratorioId, fecha, crearRequest)
+      : await reservaRepository.buscarActivasPorLaboratorioYFecha(laboratorioId, fecha)) || [];
 
   const inicio = aMinutos(horaInicio);
   const fin = aMinutos(horaFin);

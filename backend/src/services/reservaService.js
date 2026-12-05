@@ -83,31 +83,41 @@ async function registrar(datos, usuarioAutenticado) {
     );
   }
 
-  const conflicto = await conflictoReservaService.verificar({
-    laboratorioId: laboratorio.id,
-    fecha,
-    horaInicio,
-    horaFin,
-  });
-  if (conflicto.hayConflicto) {
-    return error('CONFLICTO', conflicto.mensaje);
-  }
+  // La validación de conflicto y el INSERT se ejecutan dentro del mismo
+  // bloqueo para que dos solicitudes simultáneas no inserten la misma reserva.
+  return reservaRepository.conBloqueoReserva(laboratorio.id, fecha, async (crearRequest) => {
+    const conflicto = await conflictoReservaService.verificar(
+      {
+        laboratorioId: laboratorio.id,
+        fecha,
+        horaInicio,
+        horaFin,
+      },
+      crearRequest
+    );
+    if (conflicto.hayConflicto) {
+      return error('CONFLICTO', conflicto.mensaje);
+    }
 
-  // El responsable SIEMPRE es el usuario autenticado; se ignora cualquier
-  // "responsable" que venga en el cuerpo de la petición.
-  const reserva = await reservaRepository.crear({
-    laboratorioId: laboratorio.id,
-    fecha,
-    horaInicio,
-    horaFin,
-    responsable: usuarioAutenticado.usuario,
-  });
+    // El responsable SIEMPRE es el usuario autenticado; se ignora cualquier
+    // "responsable" que venga en el cuerpo de la petición.
+    const datosReserva = {
+      laboratorioId: laboratorio.id,
+      fecha,
+      horaInicio,
+      horaFin,
+      responsable: usuarioAutenticado.usuario,
+    };
+    const reserva = crearRequest
+      ? await reservaRepository.crear(datosReserva, crearRequest)
+      : await reservaRepository.crear(datosReserva);
 
-  return {
-    exito: true,
-    mensaje: 'Reserva registrada correctamente.',
-    reserva: { ...reserva, laboratorio: laboratorio.nombre },
-  };
+    return {
+      exito: true,
+      mensaje: 'Reserva registrada correctamente.',
+      reserva: { ...reserva, laboratorio: laboratorio.nombre },
+    };
+  });
 }
 
 // HU7 - Consultar mis reservas.
@@ -121,6 +131,19 @@ async function listarMisReservas(usuarioAutenticado) {
 
   const reservas = (await reservaRepository.buscarPorResponsable(usuarioAutenticado.usuario)) || [];
 
+  return { exito: true, reservas };
+}
+
+// Calendario - Reservas activas de todos los usuarios.
+// Cualquier usuario autenticado puede consultar la ocupación para elegir un
+// horario libre; cancelar reservas ajenas sigue reservado al administrador
+// (se reutiliza cancelar()/HU8, no hay una segunda regla de permisos).
+async function listarCalendario(usuarioAutenticado) {
+  if (!usuarioAutenticado || !usuarioAutenticado.usuario) {
+    return error('NO_AUTENTICADO', 'Debe iniciar sesión para consultar el calendario.');
+  }
+
+  const reservas = (await reservaRepository.listarActivas()) || [];
   return { exito: true, reservas };
 }
 
@@ -160,5 +183,6 @@ async function cancelar(id, usuarioAutenticado) {
 module.exports = {
   registrar,
   listarMisReservas,
+  listarCalendario,
   cancelar
 };

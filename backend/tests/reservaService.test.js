@@ -33,6 +33,7 @@ const datosValidos = {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  reservaRepository.conBloqueoReserva.mockImplementation((_laboratorioId, _fecha, tarea) => tarea());
 });
 
 describe('HU4 - Servicio de registro de reservas', () => {
